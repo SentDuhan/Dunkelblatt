@@ -1,0 +1,2900 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dunkelblatt, Cigars & Spirits. Exklusive Zigarrenlounge in Pforzheim. Private Räume reservieren, erlesene Zigarren und Spirits.">
+  <title>Dunkelblatt, Cigars & Spirits</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!--
+  ══════════════════════════════════════════════════════════════════════════
+  DUNKELBLATT, index.html
+  ══════════════════════════════════════════════════════════════════════════
+
+  Überblick
+  Diese Datei enthält die vollständige Website als Single-Page-Application
+  (SPA). Alle Unterseiten sind als <section class="page-section"> im
+  <main>-Bereich hinterlegt. Sichtbar ist jeweils nur die Section mit der
+  zusätzlichen Klasse "active". Das Umschalten zwischen den Seiten übernimmt
+  JavaScript, sodass beim Wechsel kein erneutes Laden der Seite erfolgt.
+
+  Zugehörige Dateien
+    css/styles.css   Gestaltung (Farben, Typografie, Layout)
+    js/app.js        Ablauflogik (Navigation, Warenkorb, Dialoge, Formulare)
+    js/language.js   Deutsche und englische Texte samt Sprachumschaltung
+    js/smoke.js      Animierte Rauchgrafik im Kopfbereich der Startseite
+
+  Steuerung über data-Attribute
+  Die Interaktionen werden nicht über onclick im HTML, sondern über
+  data-Attribute gesteuert, die zentral von js/app.js ausgewertet werden.
+  Die wesentlichen Attribute sind:
+
+    data-page="shop"          Wechsel zur Section mit id="shop-page"
+    data-open-modal="…"       Öffnet den zugehörigen Dialog
+    data-close-modal="…"      Schließt diesen Dialog
+    data-i18n="…"             Ersetzt den Text durch die Übersetzung aus language.js
+    data-i18n-html="…"        Wie data-i18n, erlaubt zusätzlich HTML (z. B. <br>)
+    data-add-cart             Legt das Produkt in den Warenkorb
+    data-room-detail="…"      Öffnet die Detailansicht des gewählten Raums
+    data-action="…"           Löst eine benannte Aktion in js/app.js aus
+
+  Barrierefreiheit
+  Die Attribute role, aria-modal und aria-label unterstützen Screenreader
+  und die Bedienung per Tastatur. Rein dekorative Bilder erhalten alt="" und
+  aria-hidden="true", damit sie nicht vorgelesen werden. Grundlage ist die
+  Richtlinie WCAG 2.2 AA.
+
+  Gliederung der Datei
+    1. Altersabfrage (Age-Gate)
+    2. Navigation und mobiles Menü
+    3. Hauptbereich mit den sieben Seiten (Startseite bis Über uns)
+    4. Dialoge (Modals), gesammelt am Ende der Datei
+  ══════════════════════════════════════════════════════════════════════════
+-->
+
+<!-- Skip Link für Tastatur-Nutzer und Screenreader -->
+<a class="skip-link" href="#main-content">Zum Inhalt springen</a>
+
+<!-- Aria-Live-Region für Statusmeldungen -->
+<div aria-live="polite" aria-atomic="true" id="sr-announcer" class="sr-only"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+     AGE GATE
+══════════════════════════════════════════════════════════ -->
+<!--
+  Altersabfrage (Age-Gate)
+  Wird beim ersten Aufruf über der gesamten Seite angezeigt und verlangt die
+  Bestätigung des Mindestalters. Die Bestätigung wird für die laufende
+  Sitzung gespeichert, sodass die Abfrage nicht erneut erscheint. Erforderlich,
+  da Tabak- und Alkoholprodukte dargestellt werden.
+-->
+<div id="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
+  <div class="age-gate-inner">
+    <img src="assets/logo.png" alt="Dunkelblatt Logo" data-i18n-alt="alt.logo.agegate" class="age-gate-logo">
+    <h1 class="age-gate-title" id="age-gate-title">Dunkelblatt</h1>
+    <p class="age-gate-subtitle">CIGARS &amp; SPIRITS · PFORZHEIM</p>
+    <p class="age-gate-text" data-i18n-html="age.text">
+      Diese Website enthält Inhalte über Tabakprodukte und alkoholische Getränke.<br>
+      Bitte bestätigen Sie, dass Sie das gesetzliche Mindestalter erreicht haben.
+    </p>
+    <button type="button" class="btn btn-primary" id="age-confirm-btn" data-i18n="age.confirm">Ich bin 18 Jahre oder älter</button>
+    <p class="age-gate-warning" data-i18n="age.warning">
+      Rauchen gefährdet Ihre Gesundheit. Nur für Erwachsene.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     NAVIGATION
+══════════════════════════════════════════════════════════ -->
+<header>
+<!--
+  Navigation
+  Feste Kopfleiste mit den Links zu den einzelnen Bereichen. Ein Klick auf
+  einen Menüpunkt blendet die passende Seite ein, ohne die Seite neu zu laden.
+  Rechts liegen die Umschaltung zwischen Deutsch und Englisch, der Zugang zum
+  Konto sowie der Warenkorb; die kleine Zahl am Warenkorb zeigt die Anzahl der
+  enthaltenen Artikel. Auf schmalen Bildschirmen erscheint stattdessen ein
+  Menü-Symbol, das die Navigation aufklappt.
+-->
+<nav id="navbar" aria-label="Hauptnavigation">
+  <button type="button" class="nav-logo" data-page="home" aria-label="Dunkelblatt, zur Startseite">
+    <img src="assets/logo.png" alt="Dunkelblatt-Logo" data-i18n-alt="alt.logo.nav">
+    <span class="nav-logo-text" aria-hidden="true">DUNKELBLATT</span>
+  </button>
+
+  <ul class="nav-links" role="list">
+    <li><a href="#home-page" data-page="home" class="active" aria-current="page" data-i18n="nav.home">Startseite</a></li>
+    <li><a href="#booking-page" data-page="booking" data-i18n="nav.booking">Lounge reservieren</a></li>
+    <li><a href="#virtual-page" data-page="virtual" data-i18n="nav.virtual">Virtuelle Lounge</a></li>
+    <li><a href="#shop-page" data-page="shop" data-i18n="nav.shop">Shop</a></li>
+    <li><a href="#membership-page" data-page="membership" data-i18n="nav.membership">Mitgliedschaft</a></li>
+    <li><a href="#news-page" data-page="news" data-i18n="nav.news">News &amp; Events</a></li>
+    <li><a href="#about-page" data-page="about" data-i18n="nav.about">Über uns</a></li>
+  </ul>
+
+  <div class="nav-actions">
+    <button type="button" class="nav-lang-btn" id="nav-lang-btn" aria-label="Auf Englisch wechseln" onclick="window.setLang(window.getLang()==='en'?'de':'en')">
+      <span data-lang-label>EN</span>
+    </button>
+    <button type="button" class="nav-auth-btn" id="nav-auth-btn" data-action="login" aria-label="Anmelden oder Konto erstellen">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span id="nav-auth-label">Anmelden</span>
+    </button>
+    <button type="button" class="nav-cart-btn" id="cart-open-btn" aria-label="Warenkorb öffnen" data-i18n-aria-label="aria.cart">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+      <span data-i18n="nav.cart">Warenkorb</span>
+      <span class="cart-badge hidden" id="cart-badge" aria-label="Artikel im Warenkorb">0</span>
+    </button>
+    <button type="button" class="nav-hamburger" id="hamburger-btn"
+            aria-label="Menü öffnen" aria-expanded="false" aria-controls="mobile-menu">
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+      <span class="sr-only">Menü öffnen</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="nav-mobile" id="mobile-menu" role="navigation" aria-label="Mobile Navigation">
+  <a href="#home-page" data-page="home" data-i18n="nav.home">Startseite</a>
+  <a href="#booking-page" data-page="booking" data-i18n="nav.booking">Lounge reservieren</a>
+  <a href="#virtual-page" data-page="virtual" data-i18n="nav.virtual">Virtuelle Lounge</a>
+  <a href="#shop-page" data-page="shop" data-i18n="nav.shop">Shop</a>
+  <a href="#membership-page" data-page="membership" data-i18n="nav.membership">Mitgliedschaft</a>
+  <a href="#news-page" data-page="news" data-i18n="nav.news">News &amp; Events</a>
+  <a href="#about-page" data-page="about" data-i18n="nav.about">Über uns</a>
+  <div class="nav-mobile-sep" role="separator" aria-hidden="true"></div>
+  <div class="nav-mobile-tools">
+    <button type="button" class="nav-mobile-auth-btn" id="nav-mobile-auth-btn" data-action="login">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span id="nav-mobile-auth-label">Anmelden</span>
+    </button>
+    <button type="button" class="nav-mobile-lang-btn" id="nav-mobile-lang-btn" onclick="window.setLang(window.getLang()==='en'?'de':'en')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span data-lang-label>EN</span>
+    </button>
+  </div>
+</div>
+</header>
+
+<!-- ══════════════════════════════════════════════════════════
+     HAUPTINHALT
+══════════════════════════════════════════════════════════ -->
+<main id="main-content">
+
+<!-- ══════════════════════════════════════════════════════════
+     SEITE 1: STARTSEITE
+══════════════════════════════════════════════════════════ -->
+<!--
+  Seite 1, Startseite
+  Einzige Section, die beim Laden die Klasse "active" trägt und daher zuerst
+  sichtbar ist. Sie umfasst den Kopfbereich mit Rauchanimation, eine kurze
+  Vorstellung der Lounge, eine Vorschau der Räume, einen Hinweis auf den Shop,
+  eine Vorschau aktueller Events sowie einen Hinweis auf die Mitgliedschaft.
+  Die Event-Vorschau wird von js/app.js erzeugt.
+-->
+<section id="home-page" class="page-section active" aria-label="Startseite">
+
+  <!-- Hero -->
+  <div class="hero">
+    <canvas class="hero-smoke-canvas" data-smoke data-smoke-color="#d4ab44" aria-hidden="true" role="presentation"></canvas>
+    <div class="hero-smoke-overlay"></div>
+    <div class="hero-letter" aria-hidden="true"><span>D</span></div>
+    <div class="hero-content">
+      <div class="hero-eyebrow">
+        <div class="hero-eyebrow-line" style="background: linear-gradient(to right, transparent, var(--gold-dim))"></div>
+        <span class="hero-eyebrow-text">PFORZHEIM · EST. 2026</span>
+        <div class="hero-eyebrow-line" style="background: linear-gradient(to left, transparent, var(--gold-dim))"></div>
+      </div>
+      <h1 class="hero-title gold-text">DUNKELBLATT</h1>
+      <div class="hero-subtitle">Cigars &amp; Spirits</div>
+      <svg class="ornament" viewBox="0 0 200 12" aria-hidden="true" style="margin-bottom:28px">
+        <line x1="0" y1="6" x2="90" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+        <polygon points="100,1 105,6 100,11 95,6" fill="#d4ab44"/>
+        <line x1="110" y1="6" x2="200" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+      </svg>
+      <p class="hero-tagline" data-i18n-html="hero.tagline">Ein Ort für Ruhe, Genuss<br>und guten Geschmack.</p>
+      <div class="hero-ctas">
+        <button type="button" class="btn btn-primary" data-open-modal="booking-modal" data-i18n="hero.cta.book">Raum reservieren</button>
+        <button type="button" class="btn btn-outline" data-page="membership" data-i18n="hero.cta.member">Mitgliedschaft</button>
+      </div>
+    </div>
+    <button class="hero-scroll" type="button" aria-label="Nach unten scrollen" onclick="document.querySelector('.home-intro')?.scrollIntoView({behavior:'smooth'})">
+      <span class="hero-scroll-label" data-i18n="hero.scroll">ENTDECKEN</span>
+      <div class="hero-scroll-chevrons" aria-hidden="true">
+        <svg class="hero-scroll-chev" viewBox="0 0 28 14" fill="none">
+          <polyline points="2,2 14,12 26,2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <svg class="hero-scroll-chev hero-scroll-chev--delayed" viewBox="0 0 28 14" fill="none">
+          <polyline points="2,2 14,12 26,2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </button>
+  </div>
+
+  <!-- Lounge Intro -->
+  <div class="home-intro db-section--compact">
+    <div class="db-editorial">
+      <h2 class="section-title" style="font-size:clamp(26px,3vw,38px)" data-i18n="home.intro.title">
+        Wo Zeit sich verlangsamt und Genuss zur Kunst wird
+      </h2>
+      <svg class="ornament" viewBox="0 0 200 12" aria-hidden="true" style="margin:20px auto 24px">
+        <line x1="0" y1="6" x2="90" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+        <polygon points="100,1 105,6 100,11 95,6" fill="#d4ab44"/>
+        <line x1="110" y1="6" x2="200" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+      </svg>
+      <p class="section-subtitle" data-i18n="home.intro.text">
+        Dunkelblatt ist mehr als eine Lounge. Es ist ein Rückzugsort für Menschen, die das Besondere schätzen. Ausgewählte Zigarren, hochwertige Spirits und Räume, die Geschichten erzählen.
+      </p>
+    </div>
+  </div>
+
+  <!-- Räume Preview -->
+  <div class="home-rooms">
+    <div class="home-section-header db-listing-header">
+      <div>
+        <h2 data-i18n="home.rooms.title">Räume mit eigenem Charakter</h2>
+        <p class="home-rooms-intro" data-i18n-html="home.rooms.intro">Vom offenen Salon bis zur abgeschirmten Gewölbelounge: Jeder Raum folgt einer eigenen Atmosphäre.<br>Weitere Details und Reservierungsoptionen finden Sie in der Raumübersicht.</p>
+      </div>
+      <button type="button" class="home-section-link" data-page="booking" data-i18n="home.rooms.cta">Zur Raumübersicht →</button>
+    </div>
+    <div class="rooms-preview-grid db-card-grid">
+
+      <!--
+  Beispielhafter Aufbau einer Raumkarte; die übrigen Karten sind identisch
+  aufgebaut. Ein Klick auf die Karte oder auf die Schaltfläche öffnet die
+  Übersicht des jeweiligen Raums. Die Karte lässt sich sowohl mit der Maus als
+  auch vollständig per Tastatur bedienen. Die Karte "The Cave" ist zusätzlich
+  als Raum gekennzeichnet, der Mitgliedern vorbehalten ist.
+-->
+      <!-- Der Salon -->
+      <article class="room-preview-card db-card" data-room="salon" tabindex="0" role="button" data-i18n-aria-label="room.salon.aria" aria-label="Der Salon, Details ansehen">
+        <div class="room-img-placeholder db-card__image has-img">
+          <img src="assets/raeume/Der%20Salon/ChatGPT%20Image.png" alt="Der Salon, Kaminzimmer mit Ledersesseln" data-i18n-alt="alt.home.salon" loading="lazy" decoding="async">
+        </div>
+        <div class="room-card-body db-card__body">
+          <div class="room-card__topline">
+            <span class="room-card-feat db-card__meta" data-i18n="room.salon.meta">Gesellschaftsraum · Bis 12 Personen</span>
+          </div>
+          <h3 class="room-card-name db-card__title" data-i18n="room.salon.name">Der Salon</h3>
+          <p class="room-card__desc" data-i18n="room.salon.desc">Kaminfeuer, Barregal und großzügige Sitzbereiche machen den Salon zum Raum für private Abende, Tastings und Gespräche in größerer Runde.</p>
+          <div class="db-card__action">
+            <button class="btn btn-outline btn-sm" type="button" data-goto-room="salon" data-i18n="room.cta.view">Raum ansehen</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Die Bibliothek -->
+      <article class="room-preview-card db-card" data-room="bibliothek" tabindex="0" role="button" data-i18n-aria-label="room.bibliothek.aria" aria-label="Die Bibliothek, Details ansehen">
+        <div class="room-img-placeholder db-card__image has-img">
+          <img src="assets/raeume/Bibliothek/ChatGPT%20Image.png" alt="Die Bibliothek, Holzvertäfelung und Bücherwand" data-i18n-alt="alt.home.bib" loading="lazy" decoding="async">
+        </div>
+        <div class="room-card-body db-card__body">
+          <div class="room-card__topline">
+            <span class="room-card-feat db-card__meta" data-i18n="room.bibliothek.meta">Gesprächsraum · Bis 6 Personen</span>
+          </div>
+          <h3 class="room-card-name db-card__title" data-i18n="room.bibliothek.name">Die Bibliothek</h3>
+          <p class="room-card__desc" data-i18n="room.bibliothek.desc">Holzvertäfelung, Bücherwand und warmes Licht schaffen einen zurückgezogenen Rahmen für Gespräche im kleinen Kreis.</p>
+          <div class="db-card__action">
+            <button class="btn btn-outline btn-sm" type="button" data-goto-room="bibliothek" data-i18n="room.cta.view">Raum ansehen</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- The Cave (Member) -->
+      <article class="room-preview-card db-card" data-room="cave" tabindex="0" role="button" data-i18n-aria-label="room.cave.aria" aria-label="The Cave, Details ansehen">
+        <div class="room-img-placeholder db-card__image has-img">
+          <img src="assets/raeume/The%20Cave/ChatGPT%20Image.png" alt="The Cave, Backsteingewölbe mit privater Bar" data-i18n-alt="alt.home.cave" loading="lazy" decoding="async">
+        </div>
+        <div class="room-card-body db-card__body">
+          <div class="room-card__topline">
+            <span class="room-card-feat db-card__meta" data-i18n="room.cave.meta">Gewölbelounge · Bis 20 Personen</span>
+            <span class="member-badge" data-i18n="room.badge.member" aria-label="Nur für Mitglieder">Mitglied</span>
+          </div>
+          <h3 class="room-card-name db-card__title" data-i18n="room.cave.name">The Cave</h3>
+          <p class="room-card__desc" data-i18n="room.cave.desc">Unter dem Backsteingewölbe entsteht ein abgeschirmter Members-Raum für private Dinner, eigene Tastings und besondere Anlässe im größeren Kreis.</p>
+          <div class="db-card__action">
+            <button class="btn btn-outline btn-sm" type="button" data-goto-room="cave" data-i18n="room.cta.view">Raum ansehen</button>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+
+  <!-- Shop-Teaser -->
+  <div class="home-feature shop-teaser">
+    <div class="home-feature-inner">
+
+      <!-- Links: Editorial -->
+      <div class="selection-copy">
+        <h2 class="section-title" data-i18n="shop.title">Zigarren, Sets &amp; Zubehör</h2>
+        <p class="section-subtitle" style="margin-bottom:28px" data-i18n="shop.desc">
+          Für den Genuss außerhalb der Lounge: ausgewählte Zigarren, kuratierte Geschenksets
+          und Zubehör für Anschnitt, Feuer und Aufbewahrung.
+        </p>
+        <button class="btn btn-primary" data-page="shop" type="button" data-i18n="shop.cta">Zum Shop</button>
+      </div>
+
+      <!-- Rechts: 3 Kategorie-Karten -->
+      <div class="shop-cat-grid">
+
+        <article class="shop-cat-card" data-goto-shop="cigars">
+          <div class="shop-cat-img">
+            <img src="assets/Shop/Zigarren/Davidoff_Royal_Release.png" alt="Zigarren-Auswahl im Dunkelblatt Shop" data-i18n-alt="alt.shop.cigars" loading="lazy" decoding="async">
+          </div>
+          <div class="shop-cat-body">
+            <h3 class="shop-cat-title" data-i18n="shop.cat.cigars.title">Zigarren</h3>
+            <p class="shop-cat-desc" data-i18n="shop.cat.cigars.desc">Ausgewählte Formate, Herkunft und Stärke klar sortiert.</p>
+            <button type="button" class="shop-cat-link" data-goto-shop="cigars" data-i18n="shop.cat.cigars.link">Zigarren ansehen →</button>
+          </div>
+        </article>
+
+        <article class="shop-cat-card" data-goto-shop="giftsets">
+          <div class="shop-cat-img">
+            <img src="assets/Shop/Geschenksets/Geschenkset_3.png" alt="Elegantes Zigarren-Geschenkset" data-i18n-alt="alt.shop.sets" loading="lazy" decoding="async">
+          </div>
+          <div class="shop-cat-body">
+            <h3 class="shop-cat-title" data-i18n="shop.cat.sets.title">Geschenksets</h3>
+            <p class="shop-cat-desc" data-i18n="shop.cat.sets.desc">Kuratierte Zusammenstellungen für Einstieg, Geschenk und Anlass.</p>
+            <button type="button" class="shop-cat-link" data-goto-shop="giftsets" data-i18n="shop.cat.sets.link">Sets ansehen →</button>
+          </div>
+        </article>
+
+        <article class="shop-cat-card" data-goto-shop="accessories">
+          <div class="shop-cat-img">
+            <img src="assets/Shop/zubehoer/Feuerzeug.png" alt="Zigarren-Zubehör im Dunkelblatt Shop" data-i18n-alt="alt.shop.acc" loading="lazy" decoding="async">
+          </div>
+          <div class="shop-cat-body">
+            <h3 class="shop-cat-title" data-i18n="shop.cat.acc.title">Zubehör</h3>
+            <p class="shop-cat-desc" data-i18n="shop.cat.acc.desc">Cutter, Feuerzeuge und Begleiter für Vorbereitung und Aufbewahrung.</p>
+            <button type="button" class="shop-cat-link" data-goto-shop="accessories" data-i18n="shop.cat.acc.link">Zubehör ansehen →</button>
+          </div>
+        </article>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Events Teaser -->
+  <div class="home-events">
+    <div class="home-section-header db-listing-header">
+      <div>
+        <h2 data-i18n="events.title">News &amp; Events</h2>
+      </div>
+      <button type="button" class="home-section-link" data-page="news" data-i18n="events.cta">Alle Events →</button>
+    </div>
+    <div class="events-preview-grid db-card-grid" id="home-events-grid"></div>
+  </div>
+
+  <!-- Mitgliedschaft Teaser -->
+  <div class="membership-teaser">
+    <div class="db-editorial">
+      <h2 class="section-title" style="font-size:clamp(28px,3.5vw,42px);margin-bottom:16px" data-i18n="membership.title">Mitgliedschaft</h2>
+      <svg class="ornament" viewBox="0 0 200 12" aria-hidden="true" style="max-width:400px;margin:0 auto 24px">
+        <line x1="0" y1="6" x2="90" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+        <polygon points="100,1 105,6 100,11 95,6" fill="#d4ab44"/>
+        <line x1="110" y1="6" x2="200" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+      </svg>
+      <p class="section-subtitle" style="max-width:560px;margin:0 auto" data-i18n="membership.desc">
+        Als Mitglied genießen Sie bevorzugte Reservierungen, Zugang zu exklusiven Räumen und kuratierten Events. Ideal für Gäste, die Dunkelblatt regelmäßig nutzen und besondere Vorteile schätzen.
+      </p>
+      <button class="btn btn-primary" data-page="membership" type="button" style="margin-top:36px" data-i18n="membership.cta">Mehr erfahren</button>
+    </div>
+  </div>
+
+  <!--
+  Fußbereich (Footer)
+  Der Footer ist in jeder Section nahezu identisch erneut enthalten, da jede
+  Seite eigenständig aufgebaut ist. Änderungen am Footer sind daher derzeit in
+  allen Sections vorzunehmen. Eine spätere zentrale Einbindung per JavaScript
+  ist möglich, wurde bisher jedoch nicht umgesetzt.
+-->
+  <!-- Footer -->
+  <!-- Abkürzungen FAQ und AGB werden per data-i18n-html als <abbr title="..."> gerendert (WCAG 2.2, SC 3.1.4) -->
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <img src="assets/logo.png" alt="Dunkelblatt-Logo" data-i18n-alt="alt.logo.footer" class="footer-brand-logo">
+        <p class="footer-brand-text" data-i18n-html="footer.brand">
+          Ein Ort für Ruhe, Genuss und guten Geschmack.<br>
+          PFORZHEIM · EST. 2026
+        </p>
+        <div class="footer-social">
+          <div class="social-icon-wrap">
+            <a href="https://instagram.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-instagram-50.svg" alt="Dunkelblatt auf Instagram" data-i18n-alt="alt.social.ig">
+            </a>
+            <div class="social-tooltip">Instagram<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://facebook.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-facebook-50.svg" alt="Dunkelblatt auf Facebook" data-i18n-alt="alt.social.fb">
+            </a>
+            <div class="social-tooltip">Facebook<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://linkedin.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-linkedin-50.svg" alt="Dunkelblatt auf LinkedIn" data-i18n-alt="alt.social.li">
+            </a>
+            <div class="social-tooltip">LinkedIn<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.info.title">INFORMATIONEN</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="about" data-i18n="footer.info.about">Über Uns</a></li>
+          <li><a href="#" data-open-modal="faq-modal" data-i18n-html="footer.info.faq">FAQ</a></li>
+          <li><a href="#" data-open-modal="contact-modal" data-i18n="footer.info.contact">Kontakt &amp; Anfahrt</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.nav.title">NAVIGATION</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="booking" data-i18n="footer.nav.booking">Lounge reservieren</a></li>
+          <li><a href="#" data-page="virtual" data-i18n="footer.nav.virtual">Virtuelle Lounge</a></li>
+          <li><a href="#" data-page="shop" data-i18n="footer.nav.shop">Shop</a></li>
+          <li><a href="#" data-page="membership" data-i18n="footer.nav.membership">Mitgliedschaft</a></li>
+          <li><a href="#" data-page="news" data-i18n="footer.nav.news">News &amp; Events</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.legal.title">RECHTLICHES</div>
+        <ul class="footer-links">
+          <li><a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="cookies" data-i18n="footer.legal.cookies">Cookie-Richtlinien</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="tabak" data-i18n="footer.legal.tabak">Sicherheit &amp; Tabakbelehrung</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="widerruf" data-i18n="footer.legal.widerruf">Widerrufsbelehrung</a></li>
+          <li><a href="#" data-open-modal="widerruf-request-modal" data-i18n="footer.legal.cancel">Vertrag widerrufen</a></li>
+          <li><a href="#" data-open-modal="kuendigung-modal" data-i18n="footer.legal.kuend">Mitgliedschaft kündigen</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy" data-i18n="footer.copy">© 2026 DUNKELBLATT CIGARS &amp; SPIRITS PFORZHEIM. ALLE RECHTE VORBEHALTEN.</span>
+      <span class="footer-age-notice" data-i18n="footer.age">Verantwortungsvoller Genuss · Verkauf und Abgabe nur an Personen ab 18 Jahren · Tabakkonsum ist gesundheitsschädlich</span>
+      <div class="footer-legal">
+        <a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a>
+      </div>
+    </div>
+  </footer>
+
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SEITE 2: LOUNGE RESERVIEREN
+══════════════════════════════════════════════════════════ -->
+<!--
+  Seite 2, Lounge reservieren
+  Enthält zwei Ansichten. Zunächst die Übersicht mit den vier Räumen und einer
+  Vergleichstabelle. Darunter liegt zunächst ausgeblendet die Detailansicht
+  eines Raums. Bei Auswahl eines Raums blendet js/app.js die Übersicht aus,
+  zeigt die Detailansicht und füllt sie mit den Daten des gewählten Raums.
+-->
+<section id="booking-page" class="page-section" aria-label="Lounge reservieren">
+
+<div id="booking-overview">
+  <div class="booking-header">
+    <div class="booking-header-inner">
+      <h1 class="section-title" id="booking-heading" data-i18n="booking.title">Lounge reservieren</h1>
+      <svg class="ornament" viewBox="0 0 200 12" aria-hidden="true" style="margin:20px auto 24px">
+        <line x1="0" y1="6" x2="90" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+        <polygon points="100,1 105,6 100,11 95,6" fill="#d4ab44"/>
+        <line x1="110" y1="6" x2="200" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+      </svg>
+      <p class="section-subtitle" style="margin-bottom:0" data-i18n="booking.subtitle">
+        Vier Räume für Gespräche, Tastings und Genuss im eigenen Kreis.
+      </p>
+      <p class="booking-header-note" data-i18n="booking.note">Der Salon und Die Bibliothek sind frei anfragbar. The Humidor Room und The Cave sind Mitgliedern vorbehalten.</p>
+    </div>
+  </div>
+
+
+  <!-- Räume Grid, 4 Karten -->
+  <h2 class="sr-only">Unsere Räume im Überblick</h2>
+  <div class="rooms-grid">
+
+    <!-- Der Salon -->
+    <article class="room-full-card" data-room-detail="salon" tabindex="0" role="button" aria-label="Details zu Der Salon anzeigen" data-i18n-aria-label="booking.salon.aria">
+      <div class="room-full-img has-img">
+        <img src="assets/raeume/Der%20Salon/ChatGPT%20Image.png" alt="Der Salon mit Kamin, Ledersesseln und Barbereich" data-i18n-alt="alt.room.salon" loading="lazy" decoding="async">
+      </div>
+      <div class="room-full-body">
+        <div class="room-card__topline">
+          <span class="room-full-cap" data-i18n="booking.salon.cap">Gesellschaftsraum · Bis 12 Personen</span>
+        </div>
+        <h3 class="room-full-name" data-i18n="booking.salon.name">Der Salon</h3>
+        <p class="room-full-desc" data-i18n="booking.salon.desc">
+          Kaminfeuer, Barregal und großzügige Sitzordnung schaffen den Rahmen für gesellige Abende, Tastings und Gespräche in größerer Runde.
+        </p>
+        <div class="room-amenities">
+          <span class="room-amenity" data-i18n="booking.salon.am1">Kaminbereich</span>
+          <span class="room-amenity" data-i18n="booking.salon.am2">Große Sitzrunde</span>
+          <span class="room-amenity" data-i18n="booking.salon.am3">Private Abende</span>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" data-open-room-detail="salon" data-i18n="room.cta.view">Raum ansehen</button>
+      </div>
+    </article>
+
+    <!-- Die Bibliothek -->
+    <article class="room-full-card" data-room-detail="bibliothek" tabindex="0" role="button" aria-label="Details zu Die Bibliothek anzeigen" data-i18n-aria-label="booking.bib.aria">
+      <div class="room-full-img has-img">
+        <img src="assets/raeume/Bibliothek/ChatGPT%20Image.png" alt="Die Bibliothek mit Bücherwand und Sitzgruppe" data-i18n-alt="alt.room.bib" loading="lazy" decoding="async">
+      </div>
+      <div class="room-full-body">
+        <div class="room-card__topline">
+          <span class="room-full-cap" data-i18n="booking.bib.cap">Gesprächsraum · Bis 6 Personen</span>
+        </div>
+        <h3 class="room-full-name" data-i18n="booking.bib.name">Die Bibliothek</h3>
+        <p class="room-full-desc" data-i18n="booking.bib.desc">
+          Holzvertäfelung, Bücherwand und gedämpftes Licht bilden einen ruhigen Rahmen für Gespräche, die ungestört bleiben sollen.
+        </p>
+        <div class="room-amenities">
+          <span class="room-amenity" data-i18n="booking.bib.am1">Bücherwand</span>
+          <span class="room-amenity" data-i18n="booking.bib.am2">Kleiner Kreis</span>
+          <span class="room-amenity" data-i18n="booking.bib.am3">Vertrauliche Gespräche</span>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" data-open-room-detail="bibliothek" data-i18n="room.cta.view">Raum ansehen</button>
+      </div>
+    </article>
+
+    <!-- The Humidor Room (Mitglieder) -->
+    <article class="room-full-card" data-room-detail="humidor" tabindex="0" role="button" aria-label="Details zu The Humidor Room anzeigen" data-i18n-aria-label="booking.hum.aria">
+      <div class="room-full-img has-img">
+        <img src="assets/raeume/Humidor%20Room/Image1.png" alt="The Humidor Room mit Zigarrenregalen und Glaswänden" data-i18n-alt="alt.room.humidor" loading="lazy" decoding="async">
+      </div>
+      <div class="room-full-body">
+        <div class="room-card__topline">
+          <span class="room-full-cap" data-i18n="booking.hum.cap">Zigarrenraum · Bis 4 Personen</span>
+          <span class="member-badge" aria-label="Nur für Mitglieder" data-i18n="room.badge.member">MITGLIED</span>
+        </div>
+        <h3 class="room-full-name" data-i18n="booking.hum.name">The Humidor Room</h3>
+        <p class="room-full-desc" data-i18n="booking.hum.desc">
+          Glaswände und raumhohe Zigarrenregale schaffen einen konzentrierten Rahmen für Beratung und Auswahl direkt an der Kollektion.
+        </p>
+        <div class="room-amenities">
+          <span class="room-amenity" data-i18n="booking.hum.am1">Zigarrenregale</span>
+          <span class="room-amenity" data-i18n="booking.hum.am2">Auswahlberatung</span>
+          <span class="room-amenity" data-i18n="booking.hum.am3">Kleine Verkostung</span>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" data-open-room-detail="humidor" data-i18n="room.cta.view">Raum ansehen</button>
+      </div>
+    </article>
+
+    <!-- The Cave (Mitglieder) -->
+    <article class="room-full-card" data-room-detail="cave" tabindex="0" role="button" aria-label="Details zu The Cave anzeigen" data-i18n-aria-label="booking.cave.aria">
+      <div class="room-full-img has-img">
+        <img src="assets/raeume/The%20Cave/ChatGPT%20Image.png" alt="The Cave mit Backsteingewölbe und privater Bar" data-i18n-alt="alt.room.cave" loading="lazy" decoding="async">
+      </div>
+      <div class="room-full-body">
+        <div class="room-card__topline">
+          <span class="room-full-cap" data-i18n="booking.cave.cap">Gewölbelounge · Bis 20 Personen</span>
+          <span class="member-badge" aria-label="Nur für Mitglieder" data-i18n="room.badge.member">MITGLIED</span>
+        </div>
+        <h3 class="room-full-name" data-i18n="booking.cave.name">The Cave</h3>
+        <p class="room-full-desc" data-i18n="booking.cave.desc">
+          Backsteingewölbe, private Bar und großzügige Sitzordnung bilden eine abgeschirmte Clubatmosphäre für private Anlässe im größeren Kreis.
+        </p>
+        <div class="room-amenities">
+          <span class="room-amenity" data-i18n="booking.cave.am1">Backsteingewölbe</span>
+          <span class="room-amenity" data-i18n="booking.cave.am2">Private Bar</span>
+          <span class="room-amenity" data-i18n="booking.cave.am3">Eigene Tastings</span>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" data-open-room-detail="cave" data-i18n="room.cta.view">Raum ansehen</button>
+      </div>
+    </article>
+
+  </div>
+
+  <!-- Vergleichsmatrix -->
+  <div class="room-comparison-section">
+  <div class="room-comparison-wrap">
+    <div class="room-comparison-header">
+      <h2 class="room-comparison-title" data-i18n="booking.cmp.title">Welcher Raum passt zu welchem Anlass?</h2>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="room-comparison-table" aria-label="Raumvergleich, Übersicht aller vier Räume">
+        <thead>
+          <tr>
+            <th data-i18n="booking.cmp.th.room">Raum</th>
+            <th data-i18n="booking.cmp.th.access">Zugang</th>
+            <th data-i18n="booking.cmp.th.cap">Kapazität</th>
+            <th data-i18n="booking.cmp.th.char">Charakter</th>
+            <th data-i18n="booking.cmp.th.suit">Geeignet für</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="room-name-col" data-i18n="booking.salon.name">Der Salon</td>
+            <td><span class="room-access-tag tag-open" data-i18n="booking.cmp.open">Frei anfragbar</span></td>
+            <td data-i18n="booking.cmp.salon.cap">bis 12 Personen</td>
+            <td data-i18n="booking.cmp.salon.char">Kamin, Barregal, große Sitzrunde</td>
+            <td data-i18n="booking.cmp.salon.suit">Größere Runden, Tastings, kleine Feiern</td>
+          </tr>
+          <tr>
+            <td class="room-name-col" data-i18n="booking.bib.name">Die Bibliothek</td>
+            <td><span class="room-access-tag tag-open" data-i18n="booking.cmp.open">Frei anfragbar</span></td>
+            <td data-i18n="booking.cmp.bib.cap">bis 6 Personen</td>
+            <td data-i18n="booking.cmp.bib.char">Bücherwand, Holzvertäfelung</td>
+            <td data-i18n="booking.cmp.bib.suit">Vertrauliche Gespräche, kleine Gruppen</td>
+          </tr>
+          <tr>
+            <td class="room-name-col" data-i18n="booking.hum.name">The Humidor Room</td>
+            <td><span class="member-badge" aria-label="Nur für Mitglieder" data-i18n="room.badge.member">MITGLIED</span></td>
+            <td data-i18n="booking.cmp.hum.cap">bis 4 Personen</td>
+            <td data-i18n="booking.cmp.hum.char">Glaswände, Zigarrenregale</td>
+            <td data-i18n="booking.cmp.hum.suit">Beratung, Auswahl, kleine Verkostung</td>
+          </tr>
+          <tr>
+            <td class="room-name-col" data-i18n="booking.cave.name">The Cave</td>
+            <td><span class="member-badge" aria-label="Nur für Mitglieder" data-i18n="room.badge.member">MITGLIED</span></td>
+            <td data-i18n="booking.cmp.cave.cap">bis 20 Personen</td>
+            <td data-i18n="booking.cmp.cave.char">Backsteingewölbe, Private Bar</td>
+            <td data-i18n="booking.cmp.cave.suit">Dinner, eigene Tastings, besondere Anlässe</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  </div><!-- /.room-comparison-section -->
+
+  <!-- Reservierungsablauf -->
+  <div class="booking-flow">
+    <h2 class="booking-flow-title" data-i18n="booking.flow.title">So läuft die Anfrage ab</h2>
+    <div class="booking-flow-steps" aria-label="Reservierungsablauf in vier Schritten">
+      <div class="flow-step">
+        <div class="flow-step-num" aria-hidden="true">1</div>
+        <div class="flow-step-label" data-i18n="booking.flow.s1">Raum wählen</div>
+      </div>
+      <div class="flow-step-arrow" aria-hidden="true">→</div>
+      <div class="flow-step">
+        <div class="flow-step-num" aria-hidden="true">2</div>
+        <div class="flow-step-label" data-i18n="booking.flow.s2">Angaben ergänzen</div>
+      </div>
+      <div class="flow-step-arrow" aria-hidden="true">→</div>
+      <div class="flow-step">
+        <div class="flow-step-num" aria-hidden="true">3</div>
+        <div class="flow-step-label" data-i18n="booking.flow.s3">Anfrage senden</div>
+      </div>
+      <div class="flow-step-arrow" aria-hidden="true">→</div>
+      <div class="flow-step">
+        <div class="flow-step-num" aria-hidden="true">4</div>
+        <div class="flow-step-label" data-i18n="booking.flow.s4">Rückmeldung erhalten</div>
+      </div>
+    </div>
+    <p class="booking-flow-note" data-i18n="booking.flow.note">Bestätigung per E-Mail innerhalb von 24 Stunden. Kurzfristige Anfragen bitte direkt per Telefon.</p>
+  </div>
+
+  <!-- Kontakt-CTA -->
+  <div class="booking-contact-cta">
+    <h2 class="booking-contact-title" data-i18n="booking.cta.title">Nicht sicher, welcher Raum passt?</h2>
+    <p class="booking-contact-text" data-i18n="booking.cta.text">Wir empfehlen den passenden Raum nach Anlass, Gruppengröße und gewünschter Atmosphäre.</p>
+    <button class="btn btn-outline" type="button" data-open-modal="contact-modal" data-i18n="booking.cta.btn">Beratung anfragen</button>
+  </div>
+
+</div><!-- /#booking-overview -->
+
+<!-- ── Raum-Detailansicht ───────────────────────────────── -->
+<!--
+  Raum-Detailansicht
+  Zeigt einen einzelnen Raum mit Bildergalerie, Titel, Kennzahlen und
+  Ausstattung. Diese Stellen sind im HTML zunächst ohne Inhalt und werden erst
+  beim Öffnen von js/app.js mit den Angaben des gewählten Raums gefüllt. Die
+  Ansicht ist anfangs ausgeblendet; die Lightbox am Ende zeigt einzelne Bilder
+  vergrößert an.
+-->
+<div id="room-detail-view" aria-hidden="true" style="display:none">
+
+  <!-- Zurück-Button oben links -->
+  <div class="rdv-back-top">
+    <button type="button" class="rdv-back-top-btn" id="rdv-back-btn" data-i18n="rdv.back">← Zurück zur Übersicht</button>
+  </div>
+
+  <!-- Breadcrumb -->
+  <nav class="rdv-breadcrumb" aria-label="Breadcrumb">
+    <span class="rdv-back-link" data-i18n="nav.booking">Lounge reservieren</span>
+    <span class="rdv-breadcrumb-sep" aria-hidden="true">›</span>
+    <span class="rdv-breadcrumb-current" id="rdv-room-name" aria-current="page">Raum</span>
+  </nav>
+
+  <!-- Haupt-Layout: Galerie + Info -->
+  <div class="rdv-main">
+
+    <!-- Galerie (~58 %) -->
+    <div class="rdv-gallery" role="region" aria-label="Raumgalerie">
+      <div class="rdv-gallery-upper">
+        <div class="rdv-gallery-main-wrap">
+          <img id="rdv-main-img" src="" alt="" class="rdv-main-img">
+        </div>
+        <div class="rdv-gallery-side" id="rdv-gallery-side"></div>
+      </div>
+      <div class="rdv-thumbs-row" id="rdv-thumbs-row" role="list" aria-label="Galerievorschau"></div>
+      <div class="rdv-gallery-meta" aria-hidden="true" data-i18n="rdv.gallery.meta">Galerie · Bild anklicken zum Vergrößern</div>
+    </div>
+
+    <!-- Rauminfo (~42 %) -->
+    <div class="rdv-info">
+      <div class="rdv-meta" id="rdv-meta" aria-label="Raumkategorie"></div>
+      <h2 class="rdv-title" id="rdv-title"></h2>
+      <p class="rdv-desc" id="rdv-desc"></p>
+
+      <!-- Kennzahlen -->
+      <div class="rdv-stats" role="list" aria-label="Raumdaten">
+        <div class="rdv-stat" role="listitem">
+          <div class="rdv-stat-label" data-i18n="rdv.stat.cap">Kapazität</div>
+          <div class="rdv-stat-value" id="rdv-capacity"></div>
+        </div>
+        <div class="rdv-stat" role="listitem">
+          <div class="rdv-stat-label" data-i18n="rdv.stat.area">Fläche</div>
+          <div class="rdv-stat-value" id="rdv-area"></div>
+        </div>
+        <div class="rdv-stat" role="listitem">
+          <div class="rdv-stat-label" data-i18n="rdv.stat.char">Charakter</div>
+          <div class="rdv-stat-value" id="rdv-entrance"></div>
+        </div>
+        <div class="rdv-stat" role="listitem">
+          <div class="rdv-stat-label" data-i18n="rdv.stat.access">Zugang</div>
+          <div class="rdv-stat-value" id="rdv-access"></div>
+        </div>
+      </div>
+
+      <!-- Ausstattung -->
+      <div class="rdv-section">
+        <div class="rdv-section-label" data-i18n="rdv.amenities.label">Ausstattung</div>
+        <ul class="rdv-amenities" id="rdv-amenities" aria-label="Ausstattungsmerkmale"></ul>
+      </div>
+
+      <!-- Member Gate, ruhige Notiz, immer über den CTAs -->
+      <div class="rdv-member-gate" id="rdv-member-gate" style="display:none" aria-live="polite">
+        <p class="rdv-member-gate-text" data-i18n="rdv.member.gate">Dieser Raum ist Mitgliedern vorbehalten.</p>
+      </div>
+
+      <!-- CTAs, immer sichtbar, Inhalt wird per JS angepasst -->
+      <div class="rdv-actions" id="rdv-actions">
+        <button type="button" class="btn btn-primary" id="rdv-reserve-btn" data-i18n="js.reserve">Jetzt reservieren</button>
+        <button type="button" class="btn btn-outline" data-open-modal="contact-modal" data-i18n="rdv.advise.btn">Beratung</button>
+      </div>
+    </div>
+
+  </div><!-- /.rdv-main -->
+
+  <!-- Lightbox -->
+  <div id="rdv-lightbox" class="rdv-lightbox" role="dialog" aria-modal="true" aria-label="Bildansicht" style="display:none">
+    <button type="button" class="rdv-lightbox-close" id="rdv-lightbox-close" aria-label="Schließen">✕</button>
+    <div class="rdv-lightbox-layout">
+      <button type="button" class="rdv-lightbox-prev" id="rdv-lightbox-prev" aria-label="Vorheriges Bild">&#8592;</button>
+      <div class="rdv-lightbox-inner">
+        <img id="rdv-lightbox-img" src="" alt="" class="rdv-lightbox-img">
+      </div>
+      <button type="button" class="rdv-lightbox-next" id="rdv-lightbox-next" aria-label="Nächstes Bild">&#8594;</button>
+    </div>
+    <div class="rdv-lightbox-counter" id="rdv-lightbox-counter" aria-live="polite"></div>
+  </div>
+
+  <!-- Zusatzinformationen, Full-Bleed Brown Band -->
+  <div class="rdv-bottom">
+    <div class="rdv-bottom-inner">
+      <div class="rdv-bottom-col">
+        <div class="rdv-section-label" data-i18n="rdv.atmo.label">Atmosphäre</div>
+        <div class="rdv-chips" id="rdv-atmosphere" aria-label="Atmosphäre-Tags"></div>
+      </div>
+      <div class="rdv-bottom-col">
+        <div class="rdv-section-label" data-i18n="rdv.suit.label">Geeignet für</div>
+        <ul class="rdv-suitable" id="rdv-suitable" aria-label="Geeignet für"></ul>
+      </div>
+      <div class="rdv-bottom-col">
+        <div class="rdv-section-label" data-i18n="rdv.special.label">Besonderheiten</div>
+        <p class="rdv-special" id="rdv-special"></p>
+      </div>
+    </div>
+  </div><!-- /.rdv-bottom -->
+
+
+</div><!-- /#room-detail-view -->
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <img src="assets/logo.png" alt="Dunkelblatt-Logo" data-i18n-alt="alt.logo.footer" class="footer-brand-logo">
+        <p class="footer-brand-text" data-i18n-html="footer.brand">
+          Ein Ort für Ruhe, Genuss und guten Geschmack.<br>
+          PFORZHEIM · EST. 2026
+        </p>
+        <div class="footer-social">
+          <div class="social-icon-wrap">
+            <a href="https://instagram.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-instagram-50.svg" alt="Dunkelblatt auf Instagram" data-i18n-alt="alt.social.ig">
+            </a>
+            <div class="social-tooltip">Instagram<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://facebook.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-facebook-50.svg" alt="Dunkelblatt auf Facebook" data-i18n-alt="alt.social.fb">
+            </a>
+            <div class="social-tooltip">Facebook<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://linkedin.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-linkedin-50.svg" alt="Dunkelblatt auf LinkedIn" data-i18n-alt="alt.social.li">
+            </a>
+            <div class="social-tooltip">LinkedIn<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.info.title">INFORMATIONEN</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="about" data-i18n="footer.info.about">Über Uns</a></li>
+          <li><a href="#" data-open-modal="faq-modal" data-i18n-html="footer.info.faq">FAQ</a></li>
+          <li><a href="#" data-open-modal="contact-modal" data-i18n="footer.info.contact">Kontakt &amp; Anfahrt</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.nav.title">NAVIGATION</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="booking" data-i18n="footer.nav.booking">Lounge reservieren</a></li>
+          <li><a href="#" data-page="virtual" data-i18n="footer.nav.virtual">Virtuelle Lounge</a></li>
+          <li><a href="#" data-page="shop" data-i18n="footer.nav.shop">Shop</a></li>
+          <li><a href="#" data-page="membership" data-i18n="footer.nav.membership">Mitgliedschaft</a></li>
+          <li><a href="#" data-page="news" data-i18n="footer.nav.news">News &amp; Events</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.legal.title">RECHTLICHES</div>
+        <ul class="footer-links">
+          <li><a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="cookies" data-i18n="footer.legal.cookies">Cookie-Richtlinien</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="tabak" data-i18n="footer.legal.tabak">Sicherheit &amp; Tabakbelehrung</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="widerruf" data-i18n="footer.legal.widerruf">Widerrufsbelehrung</a></li>
+          <li><a href="#" data-open-modal="widerruf-request-modal" data-i18n="footer.legal.cancel">Vertrag widerrufen</a></li>
+          <li><a href="#" data-open-modal="kuendigung-modal" data-i18n="footer.legal.kuend">Mitgliedschaft kündigen</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy" data-i18n="footer.copy">© 2026 DUNKELBLATT CIGARS &amp; SPIRITS PFORZHEIM. ALLE RECHTE VORBEHALTEN.</span>
+      <span class="footer-age-notice" data-i18n="footer.age">Verantwortungsvoller Genuss · Verkauf und Abgabe nur an Personen ab 18 Jahren · Tabakkonsum ist gesundheitsschädlich</span>
+      <div class="footer-legal">
+        <a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a>
+      </div>
+    </div>
+  </footer>
+
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SEITE 3: VIRTUELLE LOUNGE
+══════════════════════════════════════════════════════════ -->
+<!--
+  Seite 3, Virtuelle Lounge
+  Zeigt eine Ansicht der Lounge mit einem Bildschirm, auf dem ein YouTube-Video
+  läuft. Die Wiedergabe wird über die YouTube-Schnittstelle von js/app.js
+  gesteuert; die Bedienelemente (Wiedergabe, Ton, Lautstärke) rufen die
+  entsprechenden Funktionen auf. Auf mobilen Geräten wird stattdessen ein
+  Hinweis angezeigt, da die Ansicht dort zu klein ist.
+-->
+<section id="virtual-page" class="page-section virtual-lounge" aria-label="Virtuelle Lounge">
+
+  <!-- Desktop-Only-Hinweis (nur auf Mobile sichtbar) -->
+  <div class="virtual-mobile-notice" role="region" aria-label="Desktop-only Hinweis">
+    <div class="vmn-icon-wrap" aria-hidden="true">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="1"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+    </div>
+    <p class="vmn-label" data-i18n="vmn.label">NUR AM DESKTOP</p>
+    <h2 class="vmn-title" data-i18n="vmn.title">Virtuelle Lounge</h2>
+    <p class="vmn-desc" data-i18n="vmn.desc">Die virtuelle Lounge ist auf mobilen Geräten derzeit nicht verfügbar. Bitte verwenden Sie ein Desktop-Gerät, um das volle Erlebnis zu genießen.</p>
+    <div class="vmn-rec-card" role="note">
+      <div class="vmn-rec-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="1"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      </div>
+      <div>
+        <p class="vmn-rec-label" data-i18n="vmn.rec.label">EMPFOHLEN</p>
+        <p class="vmn-rec-value" data-i18n="vmn.rec.value">Desktop · Tablet im Querformat</p>
+      </div>
+    </div>
+    <button type="button" class="btn btn-primary vmn-btn-home" data-page="home" data-i18n="vmn.btn.home">ZURÜCK ZUR STARTSEITE</button>
+    <button type="button" class="btn btn-outline vmn-btn-share" id="vmn-share-btn" data-i18n="vmn.btn.share">LINK AN MICH SENDEN</button>
+    <div id="vmn-email-form" style="display:none; width:100%; max-width:320px; margin-top:8px;">
+      <input type="email" class="form-input" id="vmn-email-input" placeholder="ihre@email.de" autocomplete="email" style="margin-bottom:4px;">
+      <span class="form-error" id="vmn-email-error" role="alert" style="margin-bottom:8px;"></span>
+      <button type="button" class="btn btn-primary" id="vmn-email-submit" style="width:100%;">SENDEN</button>
+      <p id="vmn-email-confirm" style="display:none; color:var(--gold-solid); font-family:var(--font-ui); font-size:12px; letter-spacing:0.14em; text-align:center; margin-top:10px;">LINK GESENDET ✓</p>
+    </div>
+  </div>
+
+  <div class="virtual-lounge-stage">
+    <img class="virtual-lounge-image" src="assets/Virtuelle_Lounge_Hintergrund.png" alt="Virtuelle Dunkelblatt Lounge" data-i18n-alt="alt.virtual">
+
+    <!-- TV-Overlay (visueller Rahmen, Player sitzt im TV-Bildschirm) -->
+    <div class="tv-overlay"></div>
+    <div id="yt-player-wrap" class="tv-player-wrap"><div id="youtube-player"></div></div>
+
+    <!-- Sichtbares Kontrollcenter / Tablet -->
+    <div class="lounge-control-tablet">
+      <div class="tablet-header-bar">
+        <span class="tablet-brand">DUNKELBLATT</span>
+        <span class="tablet-subtitle">LOUNGE CONTROL</span>
+      </div>
+
+      <button type="button" class="tablet-ctrl-btn" onclick="ytTogglePlay()" aria-label="Wiedergabe umschalten">
+        <svg class="ctrl-icon" aria-hidden="true" id="remote-icon-play" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="5,3 19,12 5,21" fill="currentColor"/>
+        </svg>
+        <svg class="ctrl-icon" aria-hidden="true" id="remote-icon-pause" style="display:none" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/>
+          <rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>
+        </svg>
+        <span class="ctrl-label">PLAY / PAUSE</span>
+      </button>
+
+      <button type="button" class="tablet-ctrl-btn" onclick="ytToggleMute()" aria-label="Ton an/aus">
+        <svg class="ctrl-icon" aria-hidden="true" id="remote-icon-sound" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="11,5 6,9 2,9 2,15 6,15 11,19" fill="currentColor"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <svg class="ctrl-icon" aria-hidden="true" id="remote-icon-muted" style="display:none" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="11,5 6,9 2,9 2,15 6,15 11,19" fill="currentColor"/>
+          <line x1="23" y1="9" x2="17" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <line x1="17" y1="9" x2="23" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span class="ctrl-label">MUTE</span>
+      </button>
+
+      <div class="tablet-vol-row">
+        <button type="button" class="tablet-ctrl-btn" onclick="ytVolumeDown()" aria-label="Lautstärke verringern">
+          <svg class="ctrl-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span class="ctrl-label">VOL −</span>
+        </button>
+        <button type="button" class="tablet-ctrl-btn" onclick="ytVolumeUp()" aria-label="Lautstärke erhöhen">
+          <svg class="ctrl-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span class="ctrl-label">VOL +</span>
+        </button>
+      </div>
+    </div>
+
+
+  </div>
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <img src="assets/logo.png" alt="Dunkelblatt-Logo" data-i18n-alt="alt.logo.footer" class="footer-brand-logo">
+        <p class="footer-brand-text" data-i18n-html="footer.brand">
+          Ein Ort für Ruhe, Genuss und guten Geschmack.<br>
+          PFORZHEIM · EST. 2026
+        </p>
+        <div class="footer-social">
+          <div class="social-icon-wrap">
+            <a href="https://instagram.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-instagram-50.svg" alt="Dunkelblatt auf Instagram" data-i18n-alt="alt.social.ig">
+            </a>
+            <div class="social-tooltip">Instagram<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://facebook.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-facebook-50.svg" alt="Dunkelblatt auf Facebook" data-i18n-alt="alt.social.fb">
+            </a>
+            <div class="social-tooltip">Facebook<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://linkedin.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-linkedin-50.svg" alt="Dunkelblatt auf LinkedIn" data-i18n-alt="alt.social.li">
+            </a>
+            <div class="social-tooltip">LinkedIn<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.info.title">INFORMATIONEN</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="about" data-i18n="footer.info.about">Über Uns</a></li>
+          <li><a href="#" data-open-modal="faq-modal" data-i18n-html="footer.info.faq">FAQ</a></li>
+          <li><a href="#" data-open-modal="contact-modal" data-i18n="footer.info.contact">Kontakt &amp; Anfahrt</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.nav.title">NAVIGATION</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="booking" data-i18n="footer.nav.booking">Lounge reservieren</a></li>
+          <li><a href="#" data-page="virtual" data-i18n="footer.nav.virtual">Virtuelle Lounge</a></li>
+          <li><a href="#" data-page="shop" data-i18n="footer.nav.shop">Shop</a></li>
+          <li><a href="#" data-page="membership" data-i18n="footer.nav.membership">Mitgliedschaft</a></li>
+          <li><a href="#" data-page="news" data-i18n="footer.nav.news">News &amp; Events</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.legal.title">RECHTLICHES</div>
+        <ul class="footer-links">
+          <li><a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="cookies" data-i18n="footer.legal.cookies">Cookie-Richtlinien</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="tabak" data-i18n="footer.legal.tabak">Sicherheit &amp; Tabakbelehrung</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="widerruf" data-i18n="footer.legal.widerruf">Widerrufsbelehrung</a></li>
+          <li><a href="#" data-open-modal="widerruf-request-modal" data-i18n="footer.legal.cancel">Vertrag widerrufen</a></li>
+          <li><a href="#" data-open-modal="kuendigung-modal" data-i18n="footer.legal.kuend">Mitgliedschaft kündigen</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy" data-i18n="footer.copy">© 2026 DUNKELBLATT CIGARS &amp; SPIRITS PFORZHEIM. ALLE RECHTE VORBEHALTEN.</span>
+      <span class="footer-age-notice" data-i18n="footer.age">Verantwortungsvoller Genuss · Verkauf und Abgabe nur an Personen ab 18 Jahren · Tabakkonsum ist gesundheitsschädlich</span>
+      <div class="footer-legal">
+        <a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a>
+      </div>
+    </div>
+  </footer>
+
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SEITE 4: SHOP
+══════════════════════════════════════════════════════════ -->
+<!--
+  Seite 4, Shop
+  Gliedert sich über Reiter in Zigarren, Zubehör und Geschenksets. Bei den
+  Zigarren lässt sich die Auswahl zusätzlich nach Herkunft, Stärke, Preis und
+  Erfahrung filtern. Die Filter greifen dabei auf Angaben zurück, die an jeder
+  Produktkarte hinterlegt sind (siehe Hinweis an der ersten Produktkarte).
+-->
+<section id="shop-page" class="page-section" aria-label="Shop">
+
+  <div class="shop-header">
+    <h1 class="section-title" id="shop-heading" data-i18n="shop.pagetitle">Shop</h1>
+    <svg class="ornament" viewBox="0 0 200 12" aria-hidden="true" style="margin:20px auto 24px">
+      <line x1="0" y1="6" x2="90" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+      <polygon points="100,1 105,6 100,11 95,6" fill="#d4ab44"/>
+      <line x1="110" y1="6" x2="200" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+    </svg>
+    <p class="section-subtitle" style="margin:0 auto" data-i18n="shop.subtitle">
+      Zigarren, Geschenksets und Zubehör für den Genuss außerhalb der Lounge.
+    </p>
+    <p class="shop-age-notice" data-i18n="shop.age">Verkauf und Abgabe nur an Personen ab 18 Jahren.</p>
+  </div>
+
+  <!-- Category Tabs -->
+  <div class="shop-tabs">
+    <div class="shop-tabs-inner">
+      <button type="button" class="shop-tab active" data-tab="cigars" data-i18n="shop.tab.cigars">Zigarren</button>
+      <button type="button" class="shop-tab" data-tab="accessories" data-i18n="shop.tab.acc">Zubehör</button>
+      <button type="button" class="shop-tab" data-tab="giftsets" data-i18n="shop.tab.gifts">Geschenksets</button>
+    </div>
+    <div class="shop-tab-border" id="shop-tab-border"></div>
+  </div>
+
+  <!-- ── Zigarren ── -->
+  <div class="shop-category active" id="tab-cigars">
+    <h2 class="sr-only">Zigarren</h2>
+    <div class="shop-filters">
+      <div class="filter-group">
+        <div class="filter-label" data-i18n="shop.filter.origin">HERKUNFT</div>
+        <div class="filter-chips">
+          <button type="button" class="filter-chip active" data-filter="origin" data-value="all" data-i18n="shop.filter.all">Alle</button>
+          <button type="button" class="filter-chip" data-filter="origin" data-value="kuba" data-i18n="sv.cuba">Kuba</button>
+          <button type="button" class="filter-chip" data-filter="origin" data-value="dominikanische-republik" data-i18n="sv.domrep">Dom. Republik</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label" data-i18n="shop.filter.strength">STÄRKE</div>
+        <div class="filter-chips">
+          <button type="button" class="filter-chip active" data-filter="strength" data-value="all" data-i18n="shop.filter.all">Alle</button>
+          <button type="button" class="filter-chip" data-filter="strength" data-value="mild" data-i18n="sv.str.mild">Mild</button>
+          <button type="button" class="filter-chip" data-filter="strength" data-value="mittel" data-i18n="shop.chip.mittel">Mittelkräftig</button>
+          <button type="button" class="filter-chip" data-filter="strength" data-value="kraeftig" data-i18n="shop.chip.kraeftig">Kräftig</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label" data-i18n="shop.filter.price">PREIS</div>
+        <div class="filter-chips">
+          <button type="button" class="filter-chip active" data-filter="price" data-value="all" data-i18n="shop.filter.all">Alle</button>
+          <button type="button" class="filter-chip" data-filter="price" data-value="unter30" data-i18n="shop.chip.unter30">Unter 30 €</button>
+          <button type="button" class="filter-chip" data-filter="price" data-value="unter50" data-i18n="shop.chip.unter50">30 – 50 €</button>
+          <button type="button" class="filter-chip" data-filter="price" data-value="premium" data-i18n="shop.chip.premium">Über 50 €</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label" data-i18n="shop.filter.exp">ERFAHRUNG</div>
+        <div class="filter-chips">
+          <button type="button" class="filter-chip active" data-filter="level" data-value="all" data-i18n="shop.filter.all">Alle</button>
+          <button type="button" class="filter-chip" data-filter="level" data-value="anfaenger" data-i18n="shop.chip.anfaenger">Anfänger</button>
+          <button type="button" class="filter-chip" data-filter="level" data-value="fortgeschritten" data-i18n="shop.chip.fortgeschritten">Fortgeschritten</button>
+          <button type="button" class="filter-chip" data-filter="level" data-value="kenner" data-i18n="shop.chip.kenner">Aficionado</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-grid" id="cigars-grid">
+      <!--
+  Beispielhafter Aufbau einer Produktkarte; die übrigen Karten sind identisch
+  aufgebaut. Zu jeder Karte sind Herkunft, Stärke, Preisbereich und
+  Erfahrungsstufe hinterlegt, anhand dieser Angaben zeigt der Shop beim Setzen
+  eines Filters nur die passenden Produkte an. Die Schaltfläche legt das
+  Produkt mit Name und Preis in den Warenkorb.
+-->
+      <div class="product-card" data-origin="kuba" data-strength="mittel" data-price="unter50" data-level="kenner">
+        <div class="product-img has-img"><img src="assets/Shop/Zigarren/Cohiba_Behike_52.png" alt="Cohiba Behike 52" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.cohiba">KUBA · KRÄFTIG-MITTEL · PREMIUM</div>
+          <h3 class="product-name">Cohiba Behike 52</h3>
+          <p class="product-desc" data-i18n="prod.desc.cohiba">Das seltene Medio Tiempo Blatt, nur beim obersten Wuchs weniger Tabakpflanzen gebildet, verleiht der Behike ihre dichte Cremigkeit. Mindestens fünf Jahre Reifung, streng limitierte Produktion.</p>
+          <div class="product-price">ab 48 €</div>
+          <div class="product-tags"><span class="product-tag" data-i18n="tag.darkchoc">Dunkle Schokolade</span><span class="product-tag" data-i18n="tag.coffee">Kaffee</span><span class="product-tag" data-i18n="tag.leather">Leder</span></div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="cohiba-behike" data-name="Cohiba Behike 52" data-price="48" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+      <div class="product-card" data-origin="dominikanische-republik" data-strength="mild" data-price="unter50" data-level="fortgeschritten">
+        <div class="product-img has-img"><img src="assets/Shop/Zigarren/Davidoff_Royal_Release.png" alt="Davidoff Royal Release" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.davidoff">DOM. REPUBLIK · MILD-MITTEL · ROBUSTO</div>
+          <h3 class="product-name">Davidoff Royal Release</h3>
+          <p class="product-desc" data-i18n="prod.desc.davidoff">Ecuador-Connecticut-Deckblatt, über zehn Jahre gereift. Seidiger Rauch mit außergewöhnlicher Konsistenz, eine der aufwendigsten Zigarren der Davidoff-Linie.</p>
+          <div class="product-price">ab 38 €</div>
+          <div class="product-tags"><span class="product-tag" data-i18n="tag.creamy">Cremig</span><span class="product-tag" data-i18n="tag.vanilla">Vanille</span><span class="product-tag" data-i18n="tag.wood">Holz</span></div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="davidoff-royal" data-name="Davidoff Royal Release" data-price="38" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+      <div class="product-card" data-origin="kuba" data-strength="mittel" data-price="unter30" data-level="fortgeschritten">
+        <div class="product-img has-img"><img src="assets/Shop/Zigarren/Montecristo_2.png" alt="Montecristo No. 2" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.montecristo">KUBA · MITTEL · TORPEDO</div>
+          <h3 class="product-name">Montecristo No. 2</h3>
+          <p class="product-desc" data-i18n="prod.desc.montecristo">Kubanischer Colorado-Maduro-Wrapper, mindestens drei Jahre gereift. Klassische Torpedo-Form für konzentrierten Rauchfluss und ein charakteristisches, erdiges Aromaprofil.</p>
+          <div class="product-price">ab 24 €</div>
+          <div class="product-tags"><span class="product-tag" data-i18n="tag.hazel">Haselnuss</span><span class="product-tag" data-i18n="tag.herbs">Kräuter</span><span class="product-tag" data-i18n="tag.earth">Erde</span></div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="montecristo-2" data-name="Montecristo No. 2" data-price="24" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+      <div class="product-card" data-origin="dominikanische-republik" data-strength="kraeftig" data-price="premium" data-level="kenner">
+        <div class="product-img has-img"><img src="assets/Shop/Zigarren/Arturo_Fuente_Opus_X.png" alt="Arturo Fuente Opus X" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.opusx">DOM. REPUBLIK · STARK · PREMIUM</div>
+          <h3 class="product-name">Arturo Fuente Opus X</h3>
+          <p class="product-desc" data-i18n="prod.desc.opusx">Erster Premium-Dominikaner mit eigenem Rosado-Deckblatt, sonnengereift auf der Chateau de la Fuente-Plantage. Kräftig, komplex und bis heute eine der begehrtesten Zigarren der Welt.</p>
+          <div class="product-price">ab 52 €</div>
+          <div class="product-tags"><span class="product-tag" data-i18n="tag.pepper">Pfeffer</span><span class="product-tag" data-i18n="tag.cocoa">Kakao</span><span class="product-tag" data-i18n="tag.berries">Beeren</span></div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="opus-x" data-name="Arturo Fuente Opus X" data-price="52" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+      <div class="product-card" data-origin="kuba" data-strength="mild" data-price="unter30" data-level="anfaenger">
+        <div class="product-img has-img"><img src="assets/Shop/Zigarren/Dunkelblatt_House_Blend.png" alt="Dunkelblatt House Blend" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.house">KUBA · MILD · HAUSMISCHUNG</div>
+          <h3 class="product-name">Dunkelblatt House Blend</h3>
+          <p class="product-desc" data-i18n="prod.desc.house">Exklusiv für Dunkelblatt entwickelt aus kubanischen und karibischen Tabaken. Mild, ausgewogen und aromatisch, der ideale Einstieg in die Welt handgefertigter Premiumzigarren.</p>
+          <div class="product-price">ab 18 €</div>
+          <div class="product-tags"><span class="product-tag" data-i18n="tag.mild">Mild</span><span class="product-tag" data-i18n="tag.sweet">Süßlich</span><span class="product-tag" data-i18n="tag.beginner">Anfänger</span></div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="dunkelblatt-house" data-name="Dunkelblatt House Blend" data-price="18" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+      <div class="product-card" data-origin="kuba" data-strength="mittel" data-price="unter30" data-level="fortgeschritten">
+        <div class="product-img has-img"><img src="assets/Shop/Zigarren/Romeo_y_Julieta_No1.png" alt="Romeo y Julieta No. 1" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.romeo">KUBA · MITTEL · ROBUSTO</div>
+          <h3 class="product-name">Romeo y Julieta No. 1</h3>
+          <p class="product-desc" data-i18n="prod.desc.romeo">Seit 1875 eine Ikone der kubanischen Zigarrenkultur. Gleichmäßiger Abbrand, ausgewogenes Rauchverhalten und die typische Cremigkeit, die den Romeo-y-Julieta-Charakter seit Generationen definiert.</p>
+          <div class="product-price">ab 22 €</div>
+          <div class="product-tags"><span class="product-tag" data-i18n="tag.woodleather">Holz & Leder</span><span class="product-tag" data-i18n="tag.creamy">Cremig</span></div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="romeo-julieta" data-name="Romeo y Julieta No. 1" data-price="22" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+    </div>
+  </div>
+
+  <!-- ── Zubehör ── -->
+  <div class="shop-category" id="tab-accessories">
+    <h2 class="sr-only">Zubehör</h2>
+    <div class="product-grid">
+      <div class="product-card">
+        <div class="product-img has-img"><img src="assets/Shop/zubehoer/Guillotine.png" alt="Dunkelblatt Guillotine" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.guillotine">ZUBEHÖR · SCHNITT</div>
+          <h3 class="product-name">Dunkelblatt Guillotine</h3>
+          <p class="product-desc" data-i18n="prod.desc.guillotine">Präzisionsschnitt aus rostfreiem Stahl. Graviert mit dem Dunkelblatt-Emblem.</p>
+          <div class="product-price">68 €</div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="guillotine" data-name="Dunkelblatt Guillotine" data-price="68" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+      <div class="product-card">
+        <div class="product-img has-img"><img src="assets/Shop/zubehoer/Feuerzeug.png" alt="Torchflammen-Feuerzeug" data-i18n-alt="pname.lighter" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.lighter">ZUBEHÖR · FEUER</div>
+          <h3 class="product-name" data-i18n="pname.lighter">Torchflammen-Feuerzeug</h3>
+          <p class="product-desc" data-i18n="prod.desc.lighter">Doppelte Torchflamme für gleichmäßiges Antoasten. Nachfüllbar.</p>
+          <div class="product-price">45 €</div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="lighter" data-name="Torchflammen-Feuerzeug" data-i18n-data-name="pname.lighter" data-price="45" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+      <div class="product-card">
+        <div class="product-img has-img"><img src="assets/Shop/zubehoer/Flachmann.png" alt="Gravierter Flachmann" data-i18n-alt="pname.flask" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.flask">ZUBEHÖR · FLASK</div>
+          <h3 class="product-name" data-i18n="pname.flask">Gravierter Flachmann</h3>
+          <p class="product-desc" data-i18n="prod.desc.flask">Edelstahl, 180ml. Mit Dunkelblatt-Gravur. Füllung nach Wahl möglich.</p>
+          <div class="product-price">55 €</div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="flask" data-name="Gravierter Flachmann" data-i18n-data-name="pname.flask" data-price="55" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+      <div class="product-card">
+        <div class="product-img has-img"><img src="assets/Shop/zubehoer/Specksteine.png" alt="Speckstein Whiskey Set" data-i18n-alt="pname.stones" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.stones">ZUBEHÖR · SPIRITS</div>
+          <h3 class="product-name" data-i18n="pname.stones">Speckstein Whiskey Set</h3>
+          <p class="product-desc" data-i18n="prod.desc.stones">6 handpolierte Specksteine im Samtbeutel. Kühlt ohne zu verwässern.</p>
+          <div class="product-price">38 €</div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="whiskey-stones" data-name="Speckstein Whiskey Set" data-i18n-data-name="pname.stones" data-price="38" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+    </div>
+  </div>
+
+  <!-- ── Geschenksets ── -->
+  <div class="shop-category" id="tab-giftsets">
+    <h2 class="sr-only">Geschenksets</h2>
+    <div class="product-grid">
+      <div class="product-card">
+        <div class="product-img has-img"><img src="assets/Shop/Geschenksets/Geschenkset_1.png" alt="Connoisseur Geschenkbox" data-i18n-alt="pname.connoisseur" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.connoisseur">GESCHENKSET · PREMIUM</div>
+          <h3 class="product-name" data-i18n="pname.connoisseur">Connoisseur Geschenkbox</h3>
+          <p class="product-desc" data-i18n="prod.desc.connoisseur">2 Cohiba Behike, Guillotine, Torchflammen-Feuerzeug, Gravierter Flachmann, in edler Holzbox.</p>
+          <div class="product-price">229 €</div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="connoisseur-set" data-name="Connoisseur Geschenkbox" data-i18n-data-name="pname.connoisseur" data-price="229" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+      <div class="product-card">
+        <div class="product-img has-img"><img src="assets/Shop/Geschenksets/Geschenkset_2.png" alt="Einsteiger Zigarren-Set" data-i18n-alt="pname.starter" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.starter">GESCHENKSET · EINSTEIGER</div>
+          <h3 class="product-name" data-i18n="pname.starter">Einsteiger Zigarren-Set</h3>
+          <p class="product-desc" data-i18n="prod.desc.starter">3 Dunkelblatt House Blends, Guillotine, Whiskeystein-Set, perfekt zum Entdecken.</p>
+          <div class="product-price">139 €</div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="starter-set" data-name="Einsteiger Zigarren-Set" data-i18n-data-name="pname.starter" data-price="139" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+      <div class="product-card">
+        <div class="product-img has-img"><img src="assets/Shop/Geschenksets/Geschenkset_3.png" alt="Whisky &amp; Zigarre Duo" data-i18n-alt="pname.whiskyduo" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <div class="product-category" data-i18n="pcat.whiskyduo">GESCHENKSET · SPIRITS</div>
+          <h3 class="product-name" data-i18n="pname.whiskyduo">Whisky &amp; Zigarre Duo</h3>
+          <p class="product-desc" data-i18n="prod.desc.whiskyduo">Montecristo No. 2, Graviertes Whisky-Glas und Speckstein-Set im Samtköfferchen.</p>
+          <div class="product-price">93 €</div>
+          <button type="button" class="btn btn-primary btn-sm" data-add-cart data-id="whisky-duo" data-name="Whisky & Zigarre Duo" data-i18n-data-name="pname.whiskyduo" data-price="93" data-i18n="shop.add.cart">In den Warenkorb</button>
+        </div>
+              </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <img src="assets/logo.png" alt="Dunkelblatt-Logo" data-i18n-alt="alt.logo.footer" class="footer-brand-logo">
+        <p class="footer-brand-text" data-i18n-html="footer.brand">
+          Ein Ort für Ruhe, Genuss und guten Geschmack.<br>
+          PFORZHEIM · EST. 2026
+        </p>
+        <div class="footer-social">
+          <div class="social-icon-wrap">
+            <a href="https://instagram.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-instagram-50.svg" alt="Dunkelblatt auf Instagram" data-i18n-alt="alt.social.ig">
+            </a>
+            <div class="social-tooltip">Instagram<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://facebook.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-facebook-50.svg" alt="Dunkelblatt auf Facebook" data-i18n-alt="alt.social.fb">
+            </a>
+            <div class="social-tooltip">Facebook<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://linkedin.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-linkedin-50.svg" alt="Dunkelblatt auf LinkedIn" data-i18n-alt="alt.social.li">
+            </a>
+            <div class="social-tooltip">LinkedIn<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.info.title">INFORMATIONEN</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="about" data-i18n="footer.info.about">Über Uns</a></li>
+          <li><a href="#" data-open-modal="faq-modal" data-i18n-html="footer.info.faq">FAQ</a></li>
+          <li><a href="#" data-open-modal="contact-modal" data-i18n="footer.info.contact">Kontakt &amp; Anfahrt</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.nav.title">NAVIGATION</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="booking" data-i18n="footer.nav.booking">Lounge reservieren</a></li>
+          <li><a href="#" data-page="virtual" data-i18n="footer.nav.virtual">Virtuelle Lounge</a></li>
+          <li><a href="#" data-page="shop" data-i18n="footer.nav.shop">Shop</a></li>
+          <li><a href="#" data-page="membership" data-i18n="footer.nav.membership">Mitgliedschaft</a></li>
+          <li><a href="#" data-page="news" data-i18n="footer.nav.news">News &amp; Events</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.legal.title">RECHTLICHES</div>
+        <ul class="footer-links">
+          <li><a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="cookies" data-i18n="footer.legal.cookies">Cookie-Richtlinien</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="tabak" data-i18n="footer.legal.tabak">Sicherheit &amp; Tabakbelehrung</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="widerruf" data-i18n="footer.legal.widerruf">Widerrufsbelehrung</a></li>
+          <li><a href="#" data-open-modal="widerruf-request-modal" data-i18n="footer.legal.cancel">Vertrag widerrufen</a></li>
+          <li><a href="#" data-open-modal="kuendigung-modal" data-i18n="footer.legal.kuend">Mitgliedschaft kündigen</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy" data-i18n="footer.copy">© 2026 DUNKELBLATT CIGARS &amp; SPIRITS PFORZHEIM. ALLE RECHTE VORBEHALTEN.</span>
+      <span class="footer-age-notice" data-i18n="footer.age">Verantwortungsvoller Genuss · Verkauf und Abgabe nur an Personen ab 18 Jahren · Tabakkonsum ist gesundheitsschädlich</span>
+      <div class="footer-legal">
+        <a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a>
+      </div>
+    </div>
+  </footer>
+
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SEITE 5: MITGLIEDSCHAFT
+══════════════════════════════════════════════════════════ -->
+<!--
+  Seite 5, Mitgliedschaft
+  Aufbau von oben nach unten: Hero (nur Titel und Text, kein Button), das
+  Vorteils-Grid „Was die Mitgliedschaft ausmacht", die Zugangsvergleich-Tabelle
+  „Was ist in welchem Zugang enthalten?", der Ablauf „So werden Sie Mitglied"
+  (dieselbe Komponente wie auf der Buchen-Seite), die zwei Preiskarten
+  (kostenloses Konto und Mitgliedschaft, bewusst ohne weitere Vorteils-Listen)
+  und ein persönlicher Abschluss. Der Kauf-CTA „Mitgliedschaft aktivieren" steht
+  nur an der Preiskarte; der Abschluss öffnet stattdessen den Kontakt-Dialog. Die
+  Verarbeitung des Abschlusses übernimmt js/app.js.
+-->
+<section id="membership-page" class="page-section" aria-label="Mitgliedschaft">
+
+  <!-- Hero (kein Button – der Kauf-CTA sitzt an der Preiskarte) -->
+  <div class="mem-premium-hero">
+    <h1 class="hero-title-mem" id="membership-heading" data-i18n="mem.title">Mitgliedschaft</h1>
+    <svg class="ornament" viewBox="0 0 200 12" aria-hidden="true" style="max-width:300px;margin:20px auto">
+      <line x1="0" y1="6" x2="90" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+      <polygon points="100,1 105,6 100,11 95,6" fill="#d4ab44"/>
+      <line x1="110" y1="6" x2="200" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+    </svg>
+    <p class="hero-subline" data-i18n="mem.subtitle">
+      Ein Kreis für Menschen mit besonderem Anspruch. Voller Zugang zu allen Räumen,
+      exklusiven Abenden und einem persönlichen Service, der über die offene Lounge hinausgeht.
+    </p>
+  </div>
+
+  <!-- Vorteile -->
+  <div class="mem-benefit-grid-wrap">
+    <div class="mem-benefit-inner">
+    <h2 class="bg-subtitle" data-i18n="mem.benefits.title">Was die Mitgliedschaft ausmacht</h2>
+    <div class="benefit-grid" role="list">
+      <div class="benefit-card" role="listitem">
+        <div class="benefit-head">
+          <div class="benefit-icon" aria-hidden="true">◆</div>
+          <h3 class="benefit-title" data-i18n="mem.ben.rooms.title">The Humidor Room &amp; The Cave</h3>
+        </div>
+        <p class="benefit-desc" data-i18n-html="mem.ben.rooms.desc">Exklusiver Zugang zu den beiden VIP-Räumen der Lounge, Mitgliedern vorbehalten.</p>
+      </div>
+      <div class="benefit-card" role="listitem">
+        <div class="benefit-head">
+          <div class="benefit-icon" aria-hidden="true">◆</div>
+          <h3 class="benefit-title" data-i18n="mem.ben.prio.title">Bevorzugte Reservierung</h3>
+        </div>
+        <p class="benefit-desc" data-i18n="mem.ben.prio.desc">Priorität bei allen Reservierungen. Kein Warten, kein Engpass an beliebten Terminen.</p>
+      </div>
+      <div class="benefit-card" role="listitem">
+        <div class="benefit-head">
+          <div class="benefit-icon" aria-hidden="true">◆</div>
+          <h3 class="benefit-title" data-i18n="mem.ben.contact.title">Exklusiver Service</h3>
+        </div>
+        <p class="benefit-desc" data-i18n="mem.ben.contact.desc">Persönliche Betreuung und Empfehlungen des Hauses, direkt und diskret.</p>
+      </div>
+      <div class="benefit-card" role="listitem">
+        <div class="benefit-head">
+          <div class="benefit-icon" aria-hidden="true">◆</div>
+          <h3 class="benefit-title" data-i18n="mem.ben.events.title">Exklusive Event-Einladungen</h3>
+        </div>
+        <p class="benefit-desc" data-i18n="mem.ben.events.desc">Persönliche Einladungen zu Gentleman Nights und exklusiven Eventabenden.</p>
+      </div>
+      <div class="benefit-card" role="listitem">
+        <div class="benefit-head">
+          <div class="benefit-icon" aria-hidden="true">◆</div>
+          <h3 class="benefit-title" data-i18n="mem.ben.pairing.title">Tastings ohne Aufpreis</h3>
+        </div>
+        <p class="benefit-desc" data-i18n="mem.ben.pairing.desc">Ausgewählte Tastings sind für Mitglieder kostenfrei zugänglich.</p>
+      </div>
+      <div class="benefit-card" role="listitem">
+        <div class="benefit-head">
+          <div class="benefit-icon" aria-hidden="true">◆</div>
+          <h3 class="benefit-title" data-i18n="mem.ben.circle.title">Der Kreis</h3>
+        </div>
+        <p class="benefit-desc" data-i18n="mem.ben.circle.desc">Meet &amp; Greet Abende und Zusammenkünfte im kleinen, ausgewählten Rahmen.</p>
+      </div>
+    </div>
+    </div><!-- /.mem-benefit-inner -->
+  </div>
+
+  <!-- Zugangsvergleich (kompakte Tabelle; WCAG 2.2: scope-Spalten- und Zeilenköpfe) -->
+  <div class="mem-access-matrix-wrap">
+    <div class="mem-matrix-inner">
+      <h2 class="mat-subtitle" data-i18n="mem.mat.title">Was ist in welchem Zugang enthalten?</h2>
+      <div class="access-matrix-scroll">
+        <table class="access-matrix-table" aria-label="Zugangsvergleich: Gast, Kostenloses Konto, Mitgliedschaft">
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="mem.mat.th.func">Funktion</th>
+              <th scope="col" class="col-guest" data-i18n="mem.mat.th.guest">Gast</th>
+              <th scope="col" class="col-free" data-i18n="mem.mat.th.free">Kostenloses Konto</th>
+              <th scope="col" class="col-mem" data-i18n="mem.col.mem">Mitgliedschaft</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" class="mat-feature" data-i18n="mem.mat.f1">Shop &amp; Bestellung</th>
+              <td class="mat-yes" data-i18n="mem.mat.yes">Ja</td>
+              <td class="mat-yes" data-i18n="mem.mat.yes">Ja</td>
+              <td class="mat-yes" data-i18n="mem.mat.yes">Ja</td>
+            </tr>
+            <tr>
+              <th scope="row" class="mat-feature" data-i18n="mem.mat.f2">Der Salon &amp; Die Bibliothek</th>
+              <td class="mat-yes" data-i18n="mem.mat.yes">Ja</td>
+              <td class="mat-yes" data-i18n="mem.mat.yes">Ja</td>
+              <td class="mat-yes" data-i18n="mem.mat.yes">Ja</td>
+            </tr>
+            <tr>
+              <th scope="row" class="mat-feature" data-i18n="mem.mat.f3">Reservierungsfelder vorausgefüllt</th>
+              <td class="mat-no" data-i18n="mem.mat.no">Nein</td>
+              <td class="mat-yes" data-i18n="mem.mat.yes">Ja</td>
+              <td class="mat-yes" data-i18n="mem.mat.yes">Ja</td>
+            </tr>
+            <tr>
+              <th scope="row" class="mat-feature" data-i18n="mem.mat.f4">The Humidor Room &amp; The Cave</th>
+              <td class="mat-no" data-i18n="mem.mat.no">Nein</td>
+              <td class="mat-no" data-i18n="mem.mat.no">Nein</td>
+              <td class="mat-mem" data-i18n="mem.col.mem">Mitgliedschaft</td>
+            </tr>
+            <tr>
+              <th scope="row" class="mat-feature" data-i18n="mem.mat.f5">Exklusive Events &amp; Tastings</th>
+              <td class="mat-no" data-i18n="mem.mat.no">Nein</td>
+              <td class="mat-no" data-i18n="mem.mat.no">Nein</td>
+              <td class="mat-mem" data-i18n="mem.col.mem">Mitgliedschaft</td>
+            </tr>
+            <tr>
+              <th scope="row" class="mat-feature" data-i18n="mem.mat.f6">Bevorzugte Reservierungen</th>
+              <td class="mat-no" data-i18n="mem.mat.no">Nein</td>
+              <td class="mat-no" data-i18n="mem.mat.no">Nein</td>
+              <td class="mat-mem" data-i18n="mem.col.mem">Mitgliedschaft</td>
+            </tr>
+            <tr>
+              <th scope="row" class="mat-feature" data-i18n="mem.mat.f8">Diskreter persönlicher Kontakt</th>
+              <td class="mat-no" data-i18n="mem.mat.no">Nein</td>
+              <td class="mat-no" data-i18n="mem.mat.no">Nein</td>
+              <td class="mat-mem" data-i18n="mem.col.mem">Mitgliedschaft</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div><!-- /.mem-matrix-inner -->
+  </div>
+
+  <!-- So werden Sie Mitglied (Ablauf, gleiche Komponente wie Buchen-Seite) -->
+  <div class="booking-flow">
+    <h2 class="booking-flow-title" data-i18n="mem.flow.title">So werden Sie Mitglied</h2>
+    <div class="booking-flow-steps" aria-label="Mitgliedschaft in vier Schritten">
+      <div class="flow-step">
+        <div class="flow-step-num" aria-hidden="true">1</div>
+        <div class="flow-step-label" data-i18n="mem.flow.s1">Angaben</div>
+      </div>
+      <div class="flow-step-arrow" aria-hidden="true">→</div>
+      <div class="flow-step">
+        <div class="flow-step-num" aria-hidden="true">2</div>
+        <div class="flow-step-label" data-i18n="mem.flow.s2">Zahlweise wählen</div>
+      </div>
+      <div class="flow-step-arrow" aria-hidden="true">→</div>
+      <div class="flow-step">
+        <div class="flow-step-num" aria-hidden="true">3</div>
+        <div class="flow-step-label" data-i18n="mem.flow.s3">Bestätigen</div>
+      </div>
+      <div class="flow-step-arrow" aria-hidden="true">→</div>
+      <div class="flow-step">
+        <div class="flow-step-num" aria-hidden="true">4</div>
+        <div class="flow-step-label" data-i18n="mem.flow.s4">Sofort Zugang</div>
+      </div>
+    </div>
+    <p class="booking-flow-note" data-i18n="mem.flow.note">Monatlich oder jährlich, jederzeit kündbar. Alle Räume und Events stehen ab sofort offen.</p>
+  </div>
+
+  <!-- Ihr Zugang (Preise) -->
+  <div class="mem-plans-wrap" role="list">
+
+    <div class="plan-card-secondary" role="listitem">
+      <div class="plan-card-label" data-i18n="mem.free.label">KOSTENLOSES KONTO</div>
+      <div class="plan-card-price-row">
+        <span class="plan-card-price-value">0 €</span>
+        <span class="plan-card-price-period" data-i18n="mem.free.period">/ dauerhaft</span>
+      </div>
+      <button class="btn btn-outline" id="free-account-cta" data-action="free-cta" type="button" data-i18n="mem.free.create">Kostenloses Konto erstellen</button>
+    </div>
+
+    <div class="plan-card-featured" role="listitem">
+      <div class="plan-card-label" data-i18n="mem.paid.label">DUNKELBLATT MITGLIEDSCHAFT</div>
+      <div class="plan-card-price-row">
+        <span class="plan-card-price-value">129 €</span>
+        <span class="plan-card-price-period" data-i18n="mem.paid.period">/ Monat</span>
+      </div>
+      <button class="btn btn-primary" data-action="membership-checkout" type="button" aria-label="Dunkelblatt Mitgliedschaft aktivieren" data-i18n="mem.activate.btn">Mitgliedschaft aktivieren</button>
+    </div>
+  </div>
+
+  <!-- Abschluss: persönlicher Einladungs-Moment (kein Kauf-CTA-Duplikat) -->
+  <div class="booking-contact-cta">
+    <svg class="ornament" viewBox="0 0 200 12" aria-hidden="true" style="max-width:200px;margin:0 auto 20px">
+      <line x1="0" y1="6" x2="90" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+      <polygon points="100,1 105,6 100,11 95,6" fill="#d4ab44"/>
+      <line x1="110" y1="6" x2="200" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+    </svg>
+    <h2 class="booking-contact-title" data-i18n="mem.closing.title">Bevor Sie sich entscheiden</h2>
+    <p class="booking-contact-text" data-i18n="mem.closing.text">Wir, Ihre Gastgeber, nehmen uns gerne Zeit für Ihre Fragen. Diskret, hochwertig und persönlich, so wie ein Abend bei Dunkelblatt.</p>
+    <button class="btn btn-outline" type="button" data-open-modal="contact-modal" data-i18n="mem.closing.cta">Persönlich sprechen</button>
+  </div>
+
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <img src="assets/logo.png" alt="Dunkelblatt-Logo" data-i18n-alt="alt.logo.footer" class="footer-brand-logo">
+        <p class="footer-brand-text" data-i18n-html="footer.brand">
+          Ein Ort für Ruhe, Genuss und guten Geschmack.<br>
+          PFORZHEIM · EST. 2026
+        </p>
+        <div class="footer-social">
+          <div class="social-icon-wrap">
+            <a href="https://instagram.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-instagram-50.svg" alt="Dunkelblatt auf Instagram" data-i18n-alt="alt.social.ig">
+            </a>
+            <div class="social-tooltip">Instagram<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://facebook.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-facebook-50.svg" alt="Dunkelblatt auf Facebook" data-i18n-alt="alt.social.fb">
+            </a>
+            <div class="social-tooltip">Facebook<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://linkedin.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-linkedin-50.svg" alt="Dunkelblatt auf LinkedIn" data-i18n-alt="alt.social.li">
+            </a>
+            <div class="social-tooltip">LinkedIn<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.info.title">INFORMATIONEN</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="about" data-i18n="footer.info.about">Über Uns</a></li>
+          <li><a href="#" data-open-modal="faq-modal" data-i18n-html="footer.info.faq">FAQ</a></li>
+          <li><a href="#" data-open-modal="contact-modal" data-i18n="footer.info.contact">Kontakt &amp; Anfahrt</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.nav.title">NAVIGATION</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="booking" data-i18n="footer.nav.booking">Lounge reservieren</a></li>
+          <li><a href="#" data-page="virtual" data-i18n="footer.nav.virtual">Virtuelle Lounge</a></li>
+          <li><a href="#" data-page="shop" data-i18n="footer.nav.shop">Shop</a></li>
+          <li><a href="#" data-page="membership" data-i18n="footer.nav.membership">Mitgliedschaft</a></li>
+          <li><a href="#" data-page="news" data-i18n="footer.nav.news">News &amp; Events</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.legal.title">RECHTLICHES</div>
+        <ul class="footer-links">
+          <li><a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="cookies" data-i18n="footer.legal.cookies">Cookie-Richtlinien</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="tabak" data-i18n="footer.legal.tabak">Sicherheit &amp; Tabakbelehrung</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="widerruf" data-i18n="footer.legal.widerruf">Widerrufsbelehrung</a></li>
+          <li><a href="#" data-open-modal="widerruf-request-modal" data-i18n="footer.legal.cancel">Vertrag widerrufen</a></li>
+          <li><a href="#" data-open-modal="kuendigung-modal" data-i18n="footer.legal.kuend">Mitgliedschaft kündigen</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy" data-i18n="footer.copy">© 2026 DUNKELBLATT CIGARS &amp; SPIRITS PFORZHEIM. ALLE RECHTE VORBEHALTEN.</span>
+      <span class="footer-age-notice" data-i18n="footer.age">Verantwortungsvoller Genuss · Verkauf und Abgabe nur an Personen ab 18 Jahren · Tabakkonsum ist gesundheitsschädlich</span>
+      <div class="footer-legal">
+        <a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a>
+      </div>
+    </div>
+  </footer>
+
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SEITE 6: NEWS
+══════════════════════════════════════════════════════════ -->
+<!--
+  Seite 6, News und Events
+  Listet die Veranstaltungen auf. Da die Teilnahme Mitgliedern vorbehalten ist,
+  prüft die Seite beim Anklicken, ob man angemeldetes Mitglied ist, und zeigt
+  entweder die Möglichkeit zur Anfrage oder einen Hinweis auf die
+  Mitgliedschaft. Am Ende der Seite steht das Anmeldeformular für den
+  Newsletter.
+-->
+<section id="news-page" class="page-section" aria-label="News und Events">
+
+  <div class="news-header">
+    <h1 class="section-title" id="news-heading" data-i18n="news.title">News &amp; Events</h1>
+    <svg class="ornament" viewBox="0 0 200 12" aria-hidden="true" style="margin:20px auto 24px">
+      <line x1="0" y1="6" x2="90" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+      <polygon points="100,1 105,6 100,11 95,6" fill="#d4ab44"/>
+      <line x1="110" y1="6" x2="200" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+    </svg>
+    <p class="section-subtitle" style="max-width:520px;margin:0 auto 20px" data-i18n="news.subtitle">
+      Kuratierte Tastings, ausgewählte Neuigkeiten und ruhige Abende aus der Dunkelblatt Welt.
+    </p>
+    <p class="news-header-membership-note" data-i18n="news.mem.note">Die Teilnahme an Events ist Gästen mit aktiver Dunkelblatt Mitgliedschaft vorbehalten.</p>
+  </div>
+
+  <div class="event-story" role="list" aria-label="Aktuelle Events">
+
+    <article class="event-row" data-reveal role="listitem" data-event-id="meet-greet" tabindex="0" aria-label="Members Meet &amp; Greet – Details anzeigen" data-i18n-aria-label="evrow.meetgreet.aria">
+      <div class="event-row-bg">
+        <img src="assets/Events/Members%20Meet%20and%20Greet/ChatGPT%20Image.png" alt="Eventbild: Members Meet &amp; Greet" data-i18n-alt="alt.event.meetgreet" class="event-row-img" loading="lazy" decoding="async">
+        <div class="event-row-overlay"></div>
+      </div>
+      <div class="event-row-inner">
+        <div class="event-row-date" aria-label="10. August 2026" data-i18n-aria-label="evrow.meetgreet.date">
+          <span class="event-day">10</span>
+          <span class="event-month" data-i18n="evrow.month.august">AUGUST</span>
+          <span class="event-year">2026</span>
+        </div>
+        <div class="event-row-divider" aria-hidden="true"></div>
+        <div class="event-row-body">
+          <span class="event-row-badge">MEET &amp; GREET</span>
+          <h3 class="event-row-title">Members Meet &amp; Greet</h3>
+          <p class="event-row-excerpt" data-i18n="evrow.meetgreet.excerpt">Entspanntes Beisammensein mit anderen Members. Neuigkeiten aus dem Haus, offene Runde am Tisch.</p>
+        </div>
+        <button class="event-row-btn event-gate-cta" data-event-gate="meet-greet" data-event-name="Members Meet &amp; Greet" type="button" data-i18n="news.cta.member">Mitgliedschaft ansehen</button>
+        <button class="event-row-info-btn" type="button" data-i18n="news.row.info">Mehr Informationen</button>
+      </div>
+    </article>
+
+    <article class="event-row" data-reveal role="listitem" data-event-id="business-dinner" tabindex="0" aria-label="Business Dinner &amp; Cigars – Details anzeigen" data-i18n-aria-label="evrow.business.aria">
+      <div class="event-row-bg">
+        <img src="assets/Events/Business%20Dinner%20Night/ChatGPT%20Image%209.%20Mai%202026%2C%2009_47_21.png" alt="Eventbild: Business Dinner &amp; Cigars" data-i18n-alt="alt.event.business" class="event-row-img" loading="lazy" decoding="async">
+        <div class="event-row-overlay"></div>
+      </div>
+      <div class="event-row-inner">
+        <div class="event-row-date" aria-label="25. Juli 2026" data-i18n-aria-label="evrow.business.date">
+          <span class="event-day">25</span>
+          <span class="event-month" data-i18n="evrow.month.juli">JULI</span>
+          <span class="event-year">2026</span>
+        </div>
+        <div class="event-row-divider" aria-hidden="true"></div>
+        <div class="event-row-body">
+          <span class="event-row-badge">BUSINESS EVENT</span>
+          <h3 class="event-row-title">Business Dinner &amp; Cigars</h3>
+          <p class="event-row-excerpt" data-i18n="evrow.business.excerpt">The Cave als privater Rahmen für Geschäftsessen. Reservierung auf Anfrage, bis zu 20 Personen.</p>
+        </div>
+        <button class="event-row-btn event-gate-cta" data-event-gate="business-dinner" data-event-name="Business Dinner &amp; Cigars" type="button" data-i18n="news.cta.request">Teilnahme anfragen</button>
+        <button class="event-row-info-btn" type="button" data-i18n="news.row.info">Mehr Informationen</button>
+      </div>
+    </article>
+
+    <article class="event-row" data-reveal role="listitem" data-event-id="gentlemans-evening" tabindex="0" aria-label="The Gentleman's Evening – Details anzeigen" data-i18n-aria-label="evrow.gentleman.aria">
+      <div class="event-row-bg">
+        <img src="assets/Events/Gentlemans%20Evening/ChatGPT%20Image.png" alt="Eventbild: The Gentleman's Evening" data-i18n-alt="alt.event.gentleman" class="event-row-img" loading="lazy" decoding="async">
+        <div class="event-row-overlay"></div>
+      </div>
+      <div class="event-row-inner">
+        <div class="event-row-date" aria-label="12. Juli 2026" data-i18n-aria-label="evrow.gentleman.date">
+          <span class="event-day">12</span>
+          <span class="event-month" data-i18n="evrow.month.juli">JULI</span>
+          <span class="event-year">2026</span>
+        </div>
+        <div class="event-row-divider" aria-hidden="true"></div>
+        <div class="event-row-body">
+          <span class="event-row-badge">GENTLEMAN NIGHT</span>
+          <h3 class="event-row-title">The Gentleman's Evening</h3>
+          <p class="event-row-excerpt" data-i18n="evrow.gentleman.excerpt">Diskurs, Schach und die besten Zigarren des Hauses. Ein Abend für Menschen, die das gepflegte Gespräch schätzen.</p>
+        </div>
+        <button class="event-row-btn event-gate-cta" data-event-gate="gentlemans-evening" data-event-name="The Gentleman's Evening" type="button" data-i18n="news.cta.request">Teilnahme anfragen</button>
+        <button class="event-row-info-btn" type="button" data-i18n="news.row.info">Mehr Informationen</button>
+      </div>
+    </article>
+
+    <article class="event-row" data-reveal role="listitem" data-event-id="members-evening" tabindex="0" aria-label="Members Evening – Details anzeigen" data-i18n-aria-label="evrow.members.aria">
+      <div class="event-row-bg">
+        <img src="assets/Events/Members%20Only%20Night/ChatGPT%20Image.png" alt="Eventbild: Members Evening" data-i18n-alt="alt.event.members" class="event-row-img" loading="lazy" decoding="async">
+        <div class="event-row-overlay"></div>
+      </div>
+      <div class="event-row-inner">
+        <div class="event-row-date" aria-label="5. Juli 2026" data-i18n-aria-label="evrow.members.date">
+          <span class="event-day">5</span>
+          <span class="event-month" data-i18n="evrow.month.juli">JULI</span>
+          <span class="event-year">2026</span>
+        </div>
+        <div class="event-row-divider" aria-hidden="true"></div>
+        <div class="event-row-body">
+          <span class="event-row-badge">MEMBERS EVENING</span>
+          <h3 class="event-row-title">Members Evening</h3>
+          <p class="event-row-excerpt" data-i18n="evrow.members.excerpt">Neuzugänge aus dem Humidor, ausgewählte Spirits-Rarities und ein Abend im kleinen Kreis.</p>
+        </div>
+        <button class="event-row-btn event-gate-cta" data-event-gate="members-evening" data-event-name="Members Evening" type="button" data-i18n="news.cta.member">Mitgliedschaft ansehen</button>
+        <button class="event-row-info-btn" type="button" data-i18n="news.row.info">Mehr Informationen</button>
+      </div>
+    </article>
+
+    <article class="event-row" data-reveal role="listitem" data-event-id="cuban-night" tabindex="0" aria-label="Cuban Night – Details anzeigen" data-i18n-aria-label="evrow.cuban.aria">
+      <div class="event-row-bg">
+        <img src="assets/Events/Cuban%20Night/ChatGPT%20Image.png" alt="Eventbild: Cuban Night" data-i18n-alt="alt.event.cuban" class="event-row-img" loading="lazy" decoding="async">
+        <div class="event-row-overlay"></div>
+      </div>
+      <div class="event-row-inner">
+        <div class="event-row-date" aria-label="22. Juni 2026" data-i18n-aria-label="evrow.cuban.date">
+          <span class="event-day">22</span>
+          <span class="event-month" data-i18n="evrow.month.juni">JUNI</span>
+          <span class="event-year">2026</span>
+        </div>
+        <div class="event-row-divider" aria-hidden="true"></div>
+        <div class="event-row-body">
+          <span class="event-row-badge">LOUNGE EVENT</span>
+          <h3 class="event-row-title">Cuban Night</h3>
+          <p class="event-row-excerpt" data-i18n="evrow.cuban.excerpt">Kubanische Rhythmen, Cohiba Zigarren und handgemischte Mojitos. Ein Abend mit dichtem Rauch und ruhiger Atmosphäre.</p>
+        </div>
+        <button class="event-row-btn event-gate-cta" data-event-gate="cuban-night" data-event-name="Cuban Night" type="button" data-i18n="news.cta.request">Teilnahme anfragen</button>
+        <button class="event-row-info-btn" type="button" data-i18n="news.row.info">Mehr Informationen</button>
+      </div>
+    </article>
+
+    <article class="event-row" data-reveal role="listitem" data-event-id="whisky-tasting" tabindex="0" aria-label="Grand Whisky Tasting Night – Details anzeigen" data-i18n-aria-label="evrow.whisky.aria">
+      <div class="event-row-bg">
+        <img src="assets/Events/Grand%20Whisky%20Tasting%20Night/ChatGPT%20Image.png" alt="Eventbild: Grand Whisky Tasting Night" data-i18n-alt="alt.event.whisky" class="event-row-img" loading="lazy" decoding="async">
+        <div class="event-row-overlay"></div>
+      </div>
+      <div class="event-row-inner">
+        <div class="event-row-date" aria-label="16. Juni 2026" data-i18n-aria-label="evrow.whisky.date">
+          <span class="event-day">16</span>
+          <span class="event-month" data-i18n="evrow.month.juni">JUNI</span>
+          <span class="event-year">2026</span>
+        </div>
+        <div class="event-row-divider" aria-hidden="true"></div>
+        <div class="event-row-body">
+          <span class="event-row-badge">TASTING</span>
+          <h3 class="event-row-title">Grand Whisky Tasting Night</h3>
+          <p class="event-row-excerpt" data-i18n="evrow.whisky.excerpt">Über 20 Whiskys aus Schottland, Irland und Japan, begleitet von ausgewählten Zigarren unserer Selektion.</p>
+        </div>
+        <button class="event-row-btn event-gate-cta" data-event-gate="whisky-tasting" data-event-name="Grand Whisky Tasting Night" type="button" data-i18n="news.cta.request">Teilnahme anfragen</button>
+        <button class="event-row-info-btn" type="button" data-i18n="news.row.info">Mehr Informationen</button>
+      </div>
+    </article>
+
+  </div>
+
+  <!-- Newsletter -->
+  <div class="newsletter-section" style="margin-top:64px">
+    <h2 class="section-title" style="font-size:28px" data-i18n="news.nl.title">Neuigkeiten per Newsletter</h2>
+    <p class="section-subtitle" style="max-width:480px;margin:0 auto" data-i18n="news.nl.subtitle">
+      Erhalten Sie Hinweise zu neuen Tastings, ausgewählten Abenden und besonderen Terminen direkt per E-Mail.
+    </p>
+    <form class="newsletter-form" id="newsletter-form" onsubmit="handleNewsletter(event)" novalidate>
+      <label for="newsletter-email" class="sr-only" data-i18n="news.nl.email.label">E-Mail-Adresse</label>
+      <input type="email" class="newsletter-input" id="newsletter-email" name="email"
+             placeholder="Ihre E-Mail-Adresse" required aria-required="true"
+             autocomplete="email" aria-describedby="newsletter-feedback"
+             data-i18n-placeholder="news.nl.placeholder">
+      <button type="submit" class="btn btn-primary" data-i18n="news.nl.btn">Newsletter abonnieren</button>
+    </form>
+    <p id="newsletter-feedback" aria-live="polite" style="font-family:var(--font-ui);font-size:14px;margin-top:12px;min-height:1.4em"></p>
+  </div>
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <img src="assets/logo.png" alt="Dunkelblatt-Logo" data-i18n-alt="alt.logo.footer" class="footer-brand-logo">
+        <p class="footer-brand-text" data-i18n-html="footer.brand">
+          Ein Ort für Ruhe, Genuss und guten Geschmack.<br>
+          PFORZHEIM · EST. 2026
+        </p>
+        <div class="footer-social">
+          <div class="social-icon-wrap">
+            <a href="https://instagram.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-instagram-50.svg" alt="Dunkelblatt auf Instagram" data-i18n-alt="alt.social.ig">
+            </a>
+            <div class="social-tooltip">Instagram<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://facebook.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-facebook-50.svg" alt="Dunkelblatt auf Facebook" data-i18n-alt="alt.social.fb">
+            </a>
+            <div class="social-tooltip">Facebook<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://linkedin.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-linkedin-50.svg" alt="Dunkelblatt auf LinkedIn" data-i18n-alt="alt.social.li">
+            </a>
+            <div class="social-tooltip">LinkedIn<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.info.title">INFORMATIONEN</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="about" data-i18n="footer.info.about">Über Uns</a></li>
+          <li><a href="#" data-open-modal="faq-modal" data-i18n-html="footer.info.faq">FAQ</a></li>
+          <li><a href="#" data-open-modal="contact-modal" data-i18n="footer.info.contact">Kontakt &amp; Anfahrt</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.nav.title">NAVIGATION</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="booking" data-i18n="footer.nav.booking">Lounge reservieren</a></li>
+          <li><a href="#" data-page="virtual" data-i18n="footer.nav.virtual">Virtuelle Lounge</a></li>
+          <li><a href="#" data-page="shop" data-i18n="footer.nav.shop">Shop</a></li>
+          <li><a href="#" data-page="membership" data-i18n="footer.nav.membership">Mitgliedschaft</a></li>
+          <li><a href="#" data-page="news" data-i18n="footer.nav.news">News &amp; Events</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.legal.title">RECHTLICHES</div>
+        <ul class="footer-links">
+          <li><a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="cookies" data-i18n="footer.legal.cookies">Cookie-Richtlinien</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="tabak" data-i18n="footer.legal.tabak">Sicherheit &amp; Tabakbelehrung</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="widerruf" data-i18n="footer.legal.widerruf">Widerrufsbelehrung</a></li>
+          <li><a href="#" data-open-modal="widerruf-request-modal" data-i18n="footer.legal.cancel">Vertrag widerrufen</a></li>
+          <li><a href="#" data-open-modal="kuendigung-modal" data-i18n="footer.legal.kuend">Mitgliedschaft kündigen</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy" data-i18n="footer.copy">© 2026 DUNKELBLATT CIGARS &amp; SPIRITS PFORZHEIM. ALLE RECHTE VORBEHALTEN.</span>
+      <span class="footer-age-notice" data-i18n="footer.age">Verantwortungsvoller Genuss · Verkauf und Abgabe nur an Personen ab 18 Jahren · Tabakkonsum ist gesundheitsschädlich</span>
+      <div class="footer-legal">
+        <a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a>
+      </div>
+    </div>
+  </footer>
+
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SEITE 7: ÜBER UNS
+══════════════════════════════════════════════════════════ -->
+<!--
+  Seite 7, Über uns
+  Reine Inhaltsseite ohne eigene Ablauflogik: Titelbild, Vorstellung des
+  Gründungsteams mit Fotos und Unterschriften sowie ein beschreibender Text zur
+  Lounge.
+-->
+<section id="about-page" class="page-section" aria-label="Über uns">
+
+  <h1 class="sr-only">Über uns</h1>
+
+  <!-- Abstand unter dem fixierten Header -->
+  <div style="height:var(--nav-h)"></div>
+
+  <!-- Hero-Bild -->
+  <div class="about-hero">
+    <img src="assets/Über Uns/Dunkelblatt_Lounge_Eingang.png" alt="Eingang der Dunkelblatt Lounge" data-i18n-alt="alt.about.entrance" class="about-hero-img">
+  </div>
+
+  <!-- Team -->
+  <div class="about-team">
+
+    <div class="about-team-inner" style="position:relative;">
+      <span style="position:absolute;top:-70px;left:50%;transform:translateX(-50%);font-family:'Crimson Text',serif;font-size:22px;letter-spacing:0.28em;color:var(--gold-solid);white-space:nowrap;z-index:3;background:var(--bg);padding:4px 20px;" data-i18n="about.hosts.label">IHRE GASTGEBER</span>
+
+      <!-- Moritz Rogner -->
+      <div class="about-member">
+        <div class="about-member-photo">
+          <img src="assets/%C3%9Cber%20Uns/Moritz.png" alt="Porträt von Moritz Rogner, Mitgründer" data-i18n-alt="alt.moritz">
+        </div>
+        <div class="about-member-text">
+          <h2 class="about-member-name">Moritz Rogner</h2>
+          <p class="about-member-role" data-i18n="about.moritz.role">Mitgründer &amp; Geschäftsführer</p>
+          <p class="about-member-bio" data-i18n="about.moritz.bio">Leidenschaftlicher Zigarrenliebhaber und Visionär hinter der Dunkelblatt Lounge. Moritz vereint klassische Gastgeberkultur mit einem Gespür für außergewöhnliche Qualität.</p>
+          <img src="assets/%C3%9Cber%20Uns/Moritz_Unterschrift.png" alt="Handschriftliche Unterschrift von Moritz Rogner" data-i18n-alt="alt.moritz.sig" class="about-member-signature">
+        </div>
+      </div>
+
+      <!-- Duhan Sentürk -->
+      <div class="about-member">
+        <div class="about-member-photo">
+          <img src="assets/%C3%9Cber%20Uns/Duhan.png" alt="Porträt von Duhan Sentürk, Mitgründer" data-i18n-alt="alt.duhan">
+        </div>
+        <div class="about-member-text">
+          <h2 class="about-member-name">Duhan Sentürk</h2>
+          <p class="about-member-role" data-i18n="about.duhan.role">Mitgründer &amp; Kreativdirektor</p>
+          <p class="about-member-bio" data-i18n="about.duhan.bio">Duhan ist verantwortlich für das unverwechselbare Ambiente und die Markenidentität von Dunkelblatt, ein Ort, der Ästhetik und Genuss auf höchstem Niveau verbindet.</p>
+          <img src="assets/%C3%9Cber%20Uns/Duhan_Unterschrift.png" alt="Handschriftliche Unterschrift von Duhan Sentürk" data-i18n-alt="alt.duhan.sig" class="about-member-signature">
+        </div>
+      </div>
+
+      <!-- Oliver Strauch -->
+      <div class="about-member">
+        <div class="about-member-photo">
+          <img src="assets/%C3%9Cber%20Uns/Oliver.png" alt="Porträt von Oliver Strauch, Mitgründer" data-i18n-alt="alt.oliver">
+        </div>
+        <div class="about-member-text">
+          <h2 class="about-member-name">Oliver Strauch</h2>
+          <p class="about-member-role" data-i18n="about.oliver.role">Mitgründer &amp; Betriebsleiter</p>
+          <p class="about-member-bio" data-i18n="about.oliver.bio">Oliver sorgt dafür, dass jeder Besuch in der Dunkelblatt Lounge ein unvergessliches Erlebnis wird, vom ersten Empfang bis zur letzten Zigarre des Abends.</p>
+          <img src="assets/%C3%9Cber%20Uns/Oliver_Unterschrift.png" alt="Handschriftliche Unterschrift von Oliver Strauch" data-i18n-alt="alt.oliver.sig" class="about-member-signature">
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Über uns Text -->
+  <div class="about-text-section">
+    <div class="about-text-inner">
+      <h2 class="about-text-title" data-i18n="about.title">Über uns</h2>
+      <svg class="ornament" viewBox="0 0 200 12" aria-hidden="true" style="margin:20px auto 24px">
+        <line x1="0" y1="6" x2="90" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+        <polygon points="100,1 105,6 100,11 95,6" fill="#d4ab44"/>
+        <line x1="110" y1="6" x2="200" y2="6" stroke="#d4ab44" stroke-width="0.5"/>
+      </svg>
+      <p class="about-text-lead" data-i18n-html="about.lead">Dunkelblatt ist mehr als nur eine Lounge.<br>
+      Es ist ein Ort für Menschen, die Wert auf Atmosphäre, Qualität und besondere Momente legen.</p>
+      <p class="about-text-body" data-i18n="about.body1">Entstanden aus der Leidenschaft für Zigarren, edlen Whisky und stilvolle Abende verbindet Dunkelblatt klassische Gentleman-Kultur mit modernem Design und exklusivem Ambiente. Zwischen dunklem Holz, warmem Licht und ausgewählten Spirituosen entsteht ein Rückzugsort fern vom Alltag, ruhig, elegant und bewusst entschleunigt.</p>
+      <p class="about-text-body" data-i18n="about.body2">Hinter Dunkelblatt stehen drei Gründer mit einer gemeinsamen Vision: einen Ort zu schaffen, an dem Genuss, Ästhetik und Gemeinschaft aufeinandertreffen. Jeder Bereich der Lounge wurde mit Liebe zum Detail gestaltet, von der Auswahl der Zigarren bis hin zur Atmosphäre unserer Räume.</p>
+      <p class="about-text-body" data-i18n="about.body3">Ob entspannter Abend mit Freunden, private Lounge-Erlebnisse oder besondere Events, Dunkelblatt steht für Stil, Charakter und echte Gastfreundschaft.</p>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <img src="assets/logo.png" alt="Dunkelblatt-Logo" data-i18n-alt="alt.logo.footer" class="footer-brand-logo">
+        <p class="footer-brand-text" data-i18n-html="footer.brand">
+          Ein Ort für Ruhe, Genuss und guten Geschmack.<br>
+          PFORZHEIM · EST. 2026
+        </p>
+        <div class="footer-social">
+          <div class="social-icon-wrap">
+            <a href="https://instagram.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-instagram-50.svg" alt="Dunkelblatt auf Instagram" data-i18n-alt="alt.social.ig">
+            </a>
+            <div class="social-tooltip">Instagram<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://facebook.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-facebook-50.svg" alt="Dunkelblatt auf Facebook" data-i18n-alt="alt.social.fb">
+            </a>
+            <div class="social-tooltip">Facebook<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+          <div class="social-icon-wrap">
+            <a href="https://linkedin.com" target="_blank" rel="noopener">
+              <img src="assets/Social%20Media/Icons8/icons8-linkedin-50.svg" alt="Dunkelblatt auf LinkedIn" data-i18n-alt="alt.social.li">
+            </a>
+            <div class="social-tooltip">LinkedIn<a href="https://icons8.com" target="_blank" rel="noopener" class="icons8-attr">Icons by icons8.com</a></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.info.title">INFORMATIONEN</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="about" data-i18n="footer.info.about">Über Uns</a></li>
+          <li><a href="#" data-open-modal="faq-modal" data-i18n-html="footer.info.faq">FAQ</a></li>
+          <li><a href="#" data-open-modal="contact-modal" data-i18n="footer.info.contact">Kontakt &amp; Anfahrt</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.nav.title">NAVIGATION</div>
+        <ul class="footer-links">
+          <li><a href="#" data-page="booking" data-i18n="footer.nav.booking">Lounge reservieren</a></li>
+          <li><a href="#" data-page="virtual" data-i18n="footer.nav.virtual">Virtuelle Lounge</a></li>
+          <li><a href="#" data-page="shop" data-i18n="footer.nav.shop">Shop</a></li>
+          <li><a href="#" data-page="membership" data-i18n="footer.nav.membership">Mitgliedschaft</a></li>
+          <li><a href="#" data-page="news" data-i18n="footer.nav.news">News &amp; Events</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title" data-i18n="footer.legal.title">RECHTLICHES</div>
+        <ul class="footer-links">
+          <li><a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="cookies" data-i18n="footer.legal.cookies">Cookie-Richtlinien</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="tabak" data-i18n="footer.legal.tabak">Sicherheit &amp; Tabakbelehrung</a></li>
+          <li><a href="#" data-open-modal="legal-modal" data-legal="widerruf" data-i18n="footer.legal.widerruf">Widerrufsbelehrung</a></li>
+          <li><a href="#" data-open-modal="widerruf-request-modal" data-i18n="footer.legal.cancel">Vertrag widerrufen</a></li>
+          <li><a href="#" data-open-modal="kuendigung-modal" data-i18n="footer.legal.kuend">Mitgliedschaft kündigen</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy" data-i18n="footer.copy">© 2026 DUNKELBLATT CIGARS &amp; SPIRITS PFORZHEIM. ALLE RECHTE VORBEHALTEN.</span>
+      <span class="footer-age-notice" data-i18n="footer.age">Verantwortungsvoller Genuss · Verkauf und Abgabe nur an Personen ab 18 Jahren · Tabakkonsum ist gesundheitsschädlich</span>
+      <div class="footer-legal">
+        <a href="#" data-open-modal="legal-modal" data-legal="impressum" data-i18n="footer.legal.impressum">Impressum</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="datenschutz" data-i18n="footer.legal.datenschutz">Datenschutz</a>
+        <a href="#" data-open-modal="legal-modal" data-legal="agb" data-i18n-html="footer.legal.agb">AGB</a>
+      </div>
+    </div>
+  </footer>
+
+</section>
+
+</main><!-- Ende #main-content -->
+
+<!-- ══════════════════════════════════════════════════════════
+     MODALS
+══════════════════════════════════════════════════════════ -->
+
+<!--
+  Dialoge (Modals)
+  Sämtliche Dialoge (Popup-Fenster) sind bewusst gesammelt am Ende der Datei
+  abgelegt, damit der Aufbau der einzelnen Seiten übersichtlich bleibt. Jeder
+  Dialog ist zunächst ausgeblendet und wird erst durch einen Klick auf die
+  passende Schaltfläche geöffnet; geschlossen wird er über das Schließsymbol
+  oder eine Abbrechen-Schaltfläche. Nach dem Absenden eines Formulars zeigen
+  viele Dialoge eine Bestätigung an.
+
+  Reihenfolge: Reservierung, Warenkorb, Anmeldung, Konto, Mitglieder-Hinweis,
+  Mitglieds-Abschluss, Bestellung, Event-Anfrage, FAQ, Kontakt, Rechtliches,
+  Widerruf und Kündigung.
+-->
+
+<!-- Booking Modal -->
+<div class="modal-backdrop" id="booking-modal">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="booking-modal-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="booking-modal-title" data-i18n="bkm.title">RAUM RESERVIEREN</h2>
+      <button type="button" class="modal-close" data-close-modal="booking-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="booking-form-view">
+        <fieldset style="border:none;padding:0;margin:0 0 20px">
+          <legend class="form-label" style="display:block;width:100%;margin-bottom:10px" data-i18n="bkm.room.choose">RAUM WÄHLEN</legend>
+          <div class="room-selector" role="group" aria-label="Raum auswählen">
+            <button type="button" class="room-selector-btn active" data-room-select="0" aria-pressed="true">Der Salon<br><span style="font-size:13px;font-family:var(--font-ui);color:var(--text-dim)" data-i18n="bkm.salon.cap">bis 12 Personen</span></button>
+            <button type="button" class="room-selector-btn" data-room-select="1" aria-pressed="false">Die Bibliothek<br><span style="font-size:13px;font-family:var(--font-ui);color:var(--text-dim)" data-i18n="bkm.bib.cap">bis 6 Personen</span></button>
+            <button type="button" class="room-selector-btn" data-room-select="2" aria-pressed="false">The Humidor Room<br><span style="font-size:13px;font-family:var(--font-ui);color:var(--text-dim)" data-i18n="bkm.hum.cap">bis 4 Personen</span></button>
+            <button type="button" class="room-selector-btn" data-room-select="3" aria-pressed="false">The Cave<br><span style="font-size:13px;font-family:var(--font-ui);color:var(--text-dim)" data-i18n="bkm.cave.cap">bis 20 Personen</span></button>
+          </div>
+          <div id="booking-member-note" class="booking-member-note" style="display:none" role="status" aria-live="polite"></div>
+        </fieldset>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="booking-date" data-i18n="bkm.date.label">DATUM <span aria-hidden="true">*</span></label>
+            <input type="date" class="form-input" id="booking-date" required aria-required="true">
+            <span class="form-error" id="booking-date-error" role="alert"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="booking-time" data-i18n="bkm.time.label">UHRZEIT</label>
+            <select class="form-select" id="booking-time">
+              <option value="18:00" data-i18n="bkm.t18">18:00 Uhr</option>
+              <option value="19:00" data-i18n="bkm.t19">19:00 Uhr</option>
+              <option value="20:00" data-i18n="bkm.t20">20:00 Uhr</option>
+              <option value="21:00" data-i18n="bkm.t21">21:00 Uhr</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="booking-guests" data-i18n="event.req.persons.label">PERSONEN</label>
+            <select class="form-select" id="booking-guests">
+              <option data-i18n="bkm.p1">1 Person</option>
+              <option data-i18n="bkm.p2">2 Personen</option>
+              <option data-i18n="bkm.p3">3 Personen</option>
+              <option data-i18n="bkm.p4">4 Personen</option>
+              <option data-i18n="bkm.p5">5 Personen</option>
+              <option data-i18n="bkm.p6">6 Personen</option>
+              <option data-i18n="bkm.p8">8 Personen</option>
+              <option data-i18n="bkm.p10">10 Personen</option>
+              <option data-i18n="bkm.p12">12 Personen</option>
+              <option data-i18n="bkm.p12plus">Mehr als 12 Personen</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="booking-name" data-i18n="form.name.label">IHR NAME <span aria-hidden="true">*</span></label>
+            <input type="text" class="form-input" id="booking-name" placeholder="Max Mustermann" required aria-required="true" autocomplete="name" data-i18n-placeholder="form.name.ph">
+            <span class="form-error" id="booking-name-error" role="alert"></span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="booking-email" data-i18n="bkm.email.label">E-MAIL FÜR BESTÄTIGUNG <span aria-hidden="true">*</span></label>
+          <input type="email" class="form-input" id="booking-email" placeholder="max@beispiel.de" required aria-required="true" autocomplete="email" data-i18n-placeholder="form.email.ph">
+          <span class="form-error" id="booking-email-error" role="alert"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="booking-notes" data-i18n="event.req.notes.label">ANMERKUNGEN <span style="font-family:var(--font-ui);font-weight:normal;letter-spacing:0" data-i18n="form.optional">(optional)</span></label>
+          <textarea class="form-textarea" id="booking-notes" placeholder="Besondere Wünsche, Anlässe, gewünschte Zigarren..." data-i18n-placeholder="bkm.notes.ph"></textarea>
+        </div>
+        <div aria-live="polite" class="sr-only" id="booking-live"></div>
+      </div>
+      <!-- Confirmation view (hidden by default) -->
+      <div id="booking-confirm-view" class="modal-confirm" style="display:none" role="status">
+        <div class="confirm-icon" aria-hidden="true">✓</div>
+        <p class="confirm-title gold-text" data-i18n="event.req.confirm.title">Anfrage gesendet</p>
+        <p class="confirm-text" id="booking-confirm-text"></p>
+      </div>
+    </div>
+    <div class="modal-footer" id="booking-footer">
+      <button type="button" class="btn btn-sm btn-outline" data-close-modal="booking-modal" data-i18n="modal.cancel">Abbrechen</button>
+      <button type="button" class="btn btn-sm btn-primary" id="booking-submit-btn" data-i18n="bkm.submit">Reservierung anfragen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cart Modal -->
+<div class="modal-backdrop" id="cart-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cart-modal-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="cart-modal-title" data-i18n="cart.title">WARENKORB</h2>
+      <button type="button" class="modal-close" data-close-modal="cart-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="cart-items-container" aria-live="polite">
+        <p class="cart-empty" data-i18n="cart.empty">Ihr Warenkorb ist leer.</p>
+      </div>
+      <div class="cart-total" id="cart-total" style="display:none">
+        <span class="cart-total-label" data-i18n="cart.total">GESAMT</span>
+        <span class="cart-total-value" id="cart-total-value">0 €</span>
+      </div>
+    </div>
+    <div class="modal-footer" style="flex-direction:column;align-items:stretch;gap:10px">
+      <div style="display:flex;gap:14px;justify-content:flex-end">
+        <button type="button" class="btn btn-outline btn-sm" id="cart-clear-btn" data-i18n="cart.clear">Warenkorb leeren</button>
+        <button type="button" class="btn btn-primary" id="cart-checkout-btn" data-i18n="cart.checkout">Zur Kasse</button>
+      </div>
+      <p class="checkout-note" id="checkout-note"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ LOGIN MODAL ════════════════════════════════════════ -->
+<div class="modal-backdrop" id="login-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="login-modal-title" data-i18n="login.title">KONTO</h2>
+      <button type="button" class="modal-close" data-close-modal="login-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="login-tabs" role="tablist">
+        <button class="login-tab active" type="button" data-login-view="login" role="tab" aria-selected="true" aria-controls="login-form-view" data-i18n="js.login.btn">Anmelden</button>
+        <button class="login-tab" type="button" data-login-view="register" role="tab" aria-selected="false" aria-controls="register-form-view" data-i18n="js.register.btn">Konto erstellen</button>
+      </div>
+
+      <div class="login-tab-panels">
+
+      <!-- Anmelden View -->
+      <div id="login-form-view">
+        <div id="login-form">
+          <div class="form-group">
+            <label class="form-label" for="login-email" data-i18n="form.email.label">E-MAIL <span aria-hidden="true">*</span></label>
+            <input type="email" class="form-input" id="login-email" autocomplete="email" placeholder="ihre@email.de" aria-required="true" data-i18n-placeholder="form.email.ph">
+            <span class="form-error" id="login-email-error" role="alert"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="login-password" data-i18n="form.pass.label">PASSWORT <span aria-hidden="true">*</span></label>
+            <input type="password" class="form-input" id="login-password" autocomplete="current-password" placeholder="••••••••" aria-required="true">
+            <span class="form-error" id="login-pass-error" role="alert"></span>
+          </div>
+        </div>
+        <div class="demo-btns">
+          <p class="demo-btns-label" data-i18n="login.demo.label">BEISPIELZUGÄNGE</p>
+          <div class="demo-btns-row">
+            <button type="button" class="btn btn-outline btn-sm" data-action="demo-free" data-i18n="mem.free.cta">Kostenloses Konto testen</button>
+            <button type="button" class="btn btn-outline btn-sm" data-action="demo-member" data-i18n="login.demo.mem">Mitgliedschaft testen</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Konto erstellen View -->
+      <div id="register-form-view" style="visibility:hidden" inert>
+        <div id="reg-form">
+          <div class="form-group">
+            <label class="form-label" for="reg-name" data-i18n="form.name.label">IHR NAME <span aria-hidden="true">*</span></label>
+            <input type="text" class="form-input" id="reg-name" autocomplete="name" placeholder="Max Mustermann" aria-required="true" data-i18n-placeholder="form.name.ph">
+            <span class="form-error" id="reg-name-error" role="alert"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-email" data-i18n="form.email.label">E-MAIL <span aria-hidden="true">*</span></label>
+            <input type="email" class="form-input" id="reg-email" autocomplete="email" placeholder="max@beispiel.de" aria-required="true" data-i18n-placeholder="form.email.ph">
+            <span class="form-error" id="reg-email-error" role="alert"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-password" data-i18n="form.pass.label">PASSWORT <span aria-hidden="true">*</span> <span style="font-family:var(--font-ui);font-weight:normal;letter-spacing:0;font-size:12px" data-i18n="form.pass.hint">(mind. 6 Zeichen)</span></label>
+            <input type="password" class="form-input" id="reg-password" autocomplete="new-password" aria-required="true">
+            <span class="form-error" id="reg-pass-error" role="alert"></span>
+          </div>
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="reg-proto-check">
+              <span class="form-label" style="margin:0;text-transform:none;letter-spacing:0.05em;font-size:12px" data-i18n="form.terms.check">Ich stimme den Nutzungsbedingungen zu und möchte ein kostenloses Konto erstellen.</span>
+            </label>
+            <span class="form-error" id="reg-check-error" role="alert"></span>
+          </div>
+        </div>
+      </div>
+
+      </div><!-- /.login-tab-panels -->
+
+      <div aria-live="polite" class="sr-only" id="login-modal-live"></div>
+    </div>
+    <div class="modal-footer" id="login-modal-footer">
+      <button type="button" class="btn btn-sm btn-outline" data-close-modal="login-modal" data-i18n="modal.cancel">Abbrechen</button>
+      <button type="button" class="btn btn-sm btn-primary" id="login-submit-btn" data-i18n="js.login.btn">Anmelden</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ACCOUNT MODAL ══════════════════════════════════════ -->
+<div class="modal-backdrop" id="account-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="account-modal-title" data-i18n="account.title">MEIN KONTO</h2>
+      <button type="button" class="modal-close" data-close-modal="account-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="account-profile">
+        <div class="account-avatar" aria-hidden="true">◆</div>
+        <div class="account-info">
+          <strong id="account-name">—</strong>
+          <span class="account-email-text" id="account-email">—</span>
+          <span class="account-status-badge" id="account-status" data-i18n="mem.free.label">Kostenloses Konto</span>
+        </div>
+      </div>
+
+      <!-- Free Account Panel -->
+      <div id="account-free-panel">
+        <p style="font-family:var(--font-ui);font-size:var(--text-sm);color:var(--text-dim);line-height:1.7;margin-bottom:20px" data-i18n="account.free.text">
+          Kein aktiver Mitgliedschaft-Status. Upgraden Sie auf die Dunkelblatt Mitgliedschaft, um exklusive Räume und Vorteile zu erhalten.
+        </p>
+        <button class="btn btn-primary" type="button" data-action="membership-checkout" data-i18n="mem.activate.btn">Mitgliedschaft aktivieren</button>
+      </div>
+
+      <!-- Member Panel -->
+      <div id="account-member-panel" style="display:none">
+        <div class="account-member-details">
+          <div>
+            <div class="form-label" style="margin-bottom:4px" data-i18n="account.billing">ZAHLWEISE</div>
+            <div class="acct-detail-value" id="account-billing-cycle">—</div>
+          </div>
+          <div>
+            <div class="form-label" style="margin-bottom:4px" data-i18n="account.amount">BETRAG</div>
+            <div class="acct-detail-value" id="account-price">—</div>
+          </div>
+          <div>
+            <div class="form-label" style="margin-bottom:4px" data-i18n="account.since">AKTIV SEIT</div>
+            <div class="acct-detail-value" id="account-since">—</div>
+          </div>
+        </div>
+        <div class="account-member-benefits">
+          <ul class="plan-benefits" style="margin-top:0">
+            <li class="plan-benefit" data-i18n="account.ben1">Bevorzugte Reservierungen aktiv</li>
+            <li class="plan-benefit" data-i18n="account.ben2">The Humidor Room &amp; The Cave zugänglich</li>
+            <li class="plan-benefit" data-i18n="account.ben3">Kostenlose Tastings</li>
+            <li class="plan-benefit" data-i18n="account.ben4">Exklusive Members-Events</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between">
+      <button type="button" class="btn btn-outline btn-sm" data-action="logout" data-i18n="account.logout">Abmelden</button>
+      <button type="button" class="btn btn-primary" data-close-modal="account-modal" data-i18n="modal.close.btn">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MEMBERSHIP GATE MODAL ══════════════════════════════ -->
+<div class="modal-backdrop" id="membership-gate-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="gate-modal-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="gate-modal-title" data-i18n="gate.title">EXKLUSIVER RAUM</h2>
+      <button type="button" class="modal-close" data-close-modal="membership-gate-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center">
+      <span class="gate-icon" aria-hidden="true">◆</span>
+      <p class="confirm-title gold-text" style="margin-bottom:12px" data-i18n="gate.required">Mitgliedschaft erforderlich</p>
+      <p id="membership-gate-reason" style="font-family:var(--font-ui);font-size:var(--text-sm);color:var(--gold-solid);letter-spacing:0.12em;margin-bottom:16px"></p>
+      <p style="font-family:var(--font-ui);font-size:var(--text-sm);color:var(--text-dim);line-height:1.7;max-width:380px;margin:0 auto" data-i18n="gate.text">
+        Dieser Bereich ist Gästen mit aktiver Dunkelblatt Mitgliedschaft vorbehalten.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" data-close-modal="membership-gate-modal" data-i18n="modal.back">Zurück</button>
+      <button type="button" class="btn btn-primary" data-action="membership-checkout" data-i18n="mem.activate.btn">Mitgliedschaft aktivieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MEMBERSHIP CHECKOUT MODAL ══════════════════════════ -->
+<div class="modal-backdrop" id="membership-checkout-modal">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="checkout-mem-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="checkout-mem-title" data-i18n="mem.activate.btn">MEMBERSHIP AKTIVIEREN</h2>
+      <button type="button" class="modal-close" data-close-modal="membership-checkout-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="checkout-mem-form">
+        <div class="checkout-summary">
+          <div class="form-label" data-i18n="checkout.billing.chosen">AUSGEWÄHLTE ZAHLWEISE</div>
+          <p style="font-family:var(--font-ui);font-size:var(--text-sm);color:var(--text-dim);margin-top:6px"><span data-i18n="checkout.mem.line">Dunkelblatt Mitgliedschaft</span> · <span id="checkout-mem-cycle" data-i18n="checkout.monthly">monatlich</span></p>
+          <p class="checkout-price" id="checkout-mem-price">129 € / Monat</p>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label" data-i18n="checkout.billing.choose">ZAHLWEISE WÄHLEN</div>
+          <div class="checkout-billing-group" role="group" aria-label="Zahlweise">
+            <label class="checkout-billing-option">
+              <input type="radio" name="checkout-billing" value="monthly" checked> <span data-i18n="checkout.option.monthly">Monatlich, 129 € / Monat</span>
+            </label>
+            <label class="checkout-billing-option">
+              <input type="radio" name="checkout-billing" value="yearly"> <span data-i18n="checkout.option.yearly">Jährlich, 1.390 € / Jahr</span> <span style="color:var(--gold-solid);font-size:12px" data-i18n="checkout.option.yearly.save">(158 € sparen)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="checkout-mem-name" data-i18n="form.name.label">IHR NAME <span aria-hidden="true">*</span></label>
+            <input type="text" class="form-input" id="checkout-mem-name" autocomplete="name" aria-required="true">
+            <span class="form-error" id="checkout-mem-name-error" role="alert"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="checkout-mem-email" data-i18n="form.email.label">E-MAIL <span aria-hidden="true">*</span></label>
+            <input type="email" class="form-input" id="checkout-mem-email" autocomplete="email" aria-required="true">
+            <span class="form-error" id="checkout-mem-email-error" role="alert"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label" style="margin-bottom:12px" data-i18n="checkout.payment.label">ZAHLUNGSART</div>
+          <div class="payment-radio-group" role="group" aria-label="Zahlungsart wählen">
+            <label class="payment-radio-option"><input type="radio" name="mem-payment" value="paypal" checked> PayPal</label>
+            <label class="payment-radio-option"><input type="radio" name="mem-payment" value="visa"> Visa</label>
+            <label class="payment-radio-option"><input type="radio" name="mem-payment" value="mastercard"> Mastercard</label>
+            <label class="payment-radio-option"><input type="radio" name="mem-payment" value="amex"> American Express</label>
+            <label class="payment-radio-option"><input type="radio" name="mem-payment" value="rechnung"> <span data-i18n="checkout.payment.invoice">Rechnung</span></label>
+            <label class="payment-radio-option"><input type="radio" name="mem-payment" value="bar"> <span data-i18n="checkout.payment.cash">Bar / vor Ort klären</span></label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="checkout-mem-proto-check" aria-required="true">
+            <span class="form-label" style="margin:0;text-transform:none;letter-spacing:0.05em;font-size:12px" data-i18n="form.privacy.check">Meine Angaben sind korrekt. Ich stimme der Verarbeitung meiner Daten gemäß der Datenschutzerklärung zu.</span>
+          </label>
+          <span class="form-error" id="checkout-mem-check-error" role="alert"></span>
+        </div>
+      </div>
+
+      <!-- Confirmation -->
+      <div id="checkout-mem-confirm" class="modal-confirm" style="display:none" role="status">
+        <div class="confirm-icon" aria-hidden="true">◆</div>
+        <p class="confirm-title gold-text" data-i18n="checkout.mem.confirm.title">Mitgliedschaft aktiviert</p>
+        <p class="confirm-text" data-i18n-html="checkout.mem.confirm.text">Willkommen als Dunkelblatt Member.<br>
+        Ihr Konto wurde aktualisiert. Exklusive Räume und alle Vorteile stehen jetzt zur Verfügung.</p>
+      </div>
+      <div aria-live="polite" class="sr-only" id="checkout-mem-live"></div>
+    </div>
+    <div class="modal-footer" id="checkout-mem-footer">
+      <button type="button" class="btn btn-outline" data-close-modal="membership-checkout-modal" data-i18n="modal.cancel">Abbrechen</button>
+      <button type="button" class="btn btn-primary" id="checkout-mem-submit" data-i18n="mem.activate.btn">Mitgliedschaft aktivieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SHOP CHECKOUT MODAL ════════════════════════════════ -->
+<div class="modal-backdrop" id="shop-checkout-modal">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="shop-checkout-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="shop-checkout-title" data-i18n="checkout.shop.title">BESTELLUNG AUFGEBEN</h2>
+      <button type="button" class="modal-close" data-close-modal="shop-checkout-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="shop-checkout-form">
+        <div class="checkout-summary">
+          <div class="form-label" data-i18n="checkout.shop.total.label">BESTELLSUMME</div>
+          <p class="checkout-price" id="shop-checkout-total">0 €</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="shop-checkout-name" data-i18n="form.name.label">IHR NAME <span aria-hidden="true">*</span></label>
+            <input type="text" class="form-input" id="shop-checkout-name" autocomplete="name" aria-required="true">
+            <span class="form-error" id="shop-checkout-name-error" role="alert"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="shop-checkout-email" data-i18n="form.email.label">E-MAIL <span aria-hidden="true">*</span></label>
+            <input type="email" class="form-input" id="shop-checkout-email" autocomplete="email" aria-required="true">
+            <span class="form-error" id="shop-checkout-email-error" role="alert"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="shop-checkout-street" data-i18n="checkout.shop.address.label">LIEFERADRESSE</label>
+          <input type="text" class="form-input" id="shop-checkout-street" placeholder="Straße und Hausnummer" autocomplete="street-address" style="margin-bottom:8px" data-i18n-placeholder="checkout.shop.street.ph">
+          <div class="address-row">
+            <input type="text" class="form-input" placeholder="PLZ" autocomplete="postal-code" style="min-width:0" data-i18n-placeholder="checkout.shop.plz.ph">
+            <input type="text" class="form-input" placeholder="Stadt" autocomplete="address-level2" style="min-width:0" data-i18n-placeholder="checkout.shop.city.ph">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label" style="margin-bottom:12px" data-i18n="checkout.payment.label">ZAHLUNGSART</div>
+          <div class="payment-radio-group" role="group" aria-label="Zahlungsart wählen">
+            <label class="payment-radio-option"><input type="radio" name="shop-payment" value="paypal" checked> PayPal</label>
+            <label class="payment-radio-option"><input type="radio" name="shop-payment" value="visa"> Visa</label>
+            <label class="payment-radio-option"><input type="radio" name="shop-payment" value="mastercard"> Mastercard</label>
+            <label class="payment-radio-option"><input type="radio" name="shop-payment" value="amex"> American Express</label>
+            <label class="payment-radio-option"><input type="radio" name="shop-payment" value="rechnung"> <span data-i18n="checkout.payment.invoice">Rechnung</span></label>
+            <label class="payment-radio-option"><input type="radio" name="shop-payment" value="bar"> <span data-i18n="checkout.payment.cash">Bar / vor Ort klären</span></label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="shop-checkout-age-check" aria-required="true">
+            <span class="form-label" style="margin:0;text-transform:none;letter-spacing:0.05em;font-size:12px" data-i18n="form.age.check">Ich bestätige, mindestens 18 Jahre alt zu sein.</span>
+          </label>
+          <span class="form-error" id="shop-checkout-age-error" role="alert"></span>
+          <p style="font-family:var(--font-ui);font-size:11px;color:var(--text-dim);line-height:1.5;margin:5px 0 0 26px;letter-spacing:0.03em;" data-i18n="form.age.note">Tabak- und Spirituosenprodukte werden ausschließlich an Personen ab 18 Jahren abgegeben.</p>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="shop-checkout-proto-check" aria-required="true">
+            <span class="form-label" style="margin:0;text-transform:none;letter-spacing:0.05em;font-size:12px" data-i18n-html="form.legal.check">Meine Angaben sind korrekt. Ich habe die <a href="#" data-open-modal="legal-modal" data-legal="agb" style="color:var(--gold-solid)">AGB</a>, die <a href="#" data-open-modal="legal-modal" data-legal="datenschutz" style="color:var(--gold-solid)">Datenschutzerklärung</a> und die <a href="#" data-open-modal="legal-modal" data-legal="widerruf" style="color:var(--gold-solid)">Widerrufsbelehrung</a> gelesen und stimme zu.</span>
+          </label>
+          <span class="form-error" id="shop-checkout-check-error" role="alert"></span>
+        </div>
+
+      </div>
+
+      <!-- Confirmation -->
+      <div id="shop-checkout-confirm" class="modal-confirm" style="display:none" role="status">
+        <div class="confirm-icon" aria-hidden="true">✓</div>
+        <p class="confirm-title gold-text" data-i18n="checkout.shop.confirm.title">Vielen Dank für Ihre Bestellung</p>
+        <p class="confirm-text" data-i18n="checkout.shop.confirm.text">Wir bestätigen Ihnen den Eingang in Kürze per E-Mail.</p>
+      </div>
+      <div aria-live="polite" class="sr-only" id="shop-checkout-live"></div>
+    </div>
+    <div class="modal-footer" id="shop-checkout-footer">
+      <button type="button" class="btn btn-outline" data-close-modal="shop-checkout-modal" data-i18n="modal.cancel">Abbrechen</button>
+      <button type="button" class="btn btn-primary" id="shop-checkout-submit" data-i18n="checkout.shop.submit">Zahlungspflichtig bestellen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EVENT REQUEST MODAL ══════════════════════════════ -->
+<div class="modal-backdrop" id="event-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="event-modal-title" data-i18n="event.req.title">EVENT ANFRAGEN</h2>
+      <button type="button" class="modal-close" data-close-modal="event-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="event-form-view">
+        <p id="event-modal-event-name" style="font-family:var(--font-ui);font-size:var(--text-sm);color:var(--gold-solid);letter-spacing:0.12em;margin-bottom:20px;"></p>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="event-name" data-i18n="form.name.label">IHR NAME <span aria-hidden="true">*</span></label>
+            <input type="text" class="form-input" id="event-name" autocomplete="name" aria-required="true" placeholder="Max Mustermann" data-i18n-placeholder="form.name.ph">
+            <span class="form-error" id="event-name-error" role="alert"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="event-email" data-i18n="form.email.label">E-MAIL <span aria-hidden="true">*</span></label>
+            <input type="email" class="form-input" id="event-email" autocomplete="email" aria-required="true" placeholder="max@beispiel.de" data-i18n-placeholder="form.email.ph">
+            <span class="form-error" id="event-email-error" role="alert"></span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="event-persons" data-i18n="event.req.persons.label">PERSONEN</label>
+          <select class="form-select" id="event-persons">
+            <option data-i18n="event.req.p1">1 Person</option>
+            <option data-i18n="event.req.p2">2 Personen</option>
+            <option selected data-i18n="event.req.p3">3–4 Personen</option>
+            <option data-i18n="event.req.p4">5–6 Personen</option>
+            <option data-i18n="event.req.p5">Mehr als 6 Personen</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="event-notes" data-i18n="event.req.notes.label">ANMERKUNGEN <span style="font-weight:normal;letter-spacing:0" data-i18n="form.optional">(optional)</span></label>
+          <textarea class="form-textarea" id="event-notes" placeholder="Besondere Wünsche, Fragen..." data-i18n-placeholder="event.req.notes.ph"></textarea>
+        </div>
+        <div aria-live="polite" class="sr-only" id="event-modal-live"></div>
+      </div>
+      <div id="event-confirm-view" class="modal-confirm" style="display:none" role="status">
+        <div class="confirm-icon" aria-hidden="true">◆</div>
+        <p class="confirm-title gold-text" data-i18n="event.req.confirm.title">Anfrage gesendet</p>
+        <p class="confirm-text" data-i18n-html="event.req.confirm.text">Vielen Dank für Ihre Anfrage.<br>
+        Wir melden uns innerhalb von 24 Stunden bei Ihnen.</p>
+      </div>
+    </div>
+    <div class="modal-footer" id="event-modal-footer">
+      <button type="button" class="btn btn-outline" data-close-modal="event-modal" data-i18n="modal.cancel">Abbrechen</button>
+      <button type="button" class="btn btn-primary" id="event-submit-btn" data-i18n="event.req.submit">Anfrage senden</button>
+    </div>
+  </div>
+</div>
+
+<!-- Event Detail Modal -->
+<div class="modal-backdrop" id="event-detail-modal">
+  <div class="modal event-detail-modal" role="dialog" aria-modal="true" aria-labelledby="event-detail-title">
+    <div class="modal-header">
+      <div>
+        <span class="ed-dossier-label" data-i18n="evdetail.label">EVENT DOSSIER</span>
+        <h2 class="modal-title" id="event-detail-title"></h2>
+      </div>
+      <button type="button" class="modal-close" data-close-modal="event-detail-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body ed-body" id="event-detail-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-sm btn-outline" data-close-modal="event-detail-modal" data-i18n="modal.close.btn">Schließen</button>
+      <button type="button" class="btn btn-sm btn-primary" id="event-detail-anfragen-btn" data-i18n="js.request">Teilnahme anfragen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Contact Modal -->
+<div class="modal-backdrop" id="contact-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="contact-modal-title" data-i18n="contact.title">KONTAKT &amp; ANFAHRT</h2>
+      <button type="button" class="modal-close" data-close-modal="contact-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-bottom:28px">
+        <div>
+          <div class="form-label" style="margin-bottom:12px" data-i18n="contact.address.label">ADRESSE</div>
+          <p style="font-family:var(--font-ui);font-size:14px;color:var(--text-dim);line-height:1.8" data-i18n-html="contact.address.text">
+            Dunkelblatt Cigars &amp; Spirits<br>
+            Tiefenbronner Straße 65<br>
+            75175 Pforzheim<br>
+            Deutschland
+          </p>
+        </div>
+        <div>
+          <div class="form-label" style="margin-bottom:12px" data-i18n="contact.hours.label">ÖFFNUNGSZEITEN</div>
+          <p style="font-family:var(--font-ui);font-size:14px;color:var(--text-dim);line-height:1.8" data-i18n-html="contact.hours.text">
+            Di – Do: 17:00 – 23:00<br>
+            Fr – Sa: 16:00 – 01:00<br>
+            So: 15:00 – 22:00<br>
+            Mo: Geschlossen
+          </p>
+        </div>
+      </div>
+      <div class="form-label" style="margin-bottom:8px" data-i18n="contact.contact.label">KONTAKT</div>
+      <p style="font-family:var(--font-ui);font-size:14px;color:var(--text-dim);line-height:1.8;margin-bottom:24px">
+        +49 7231 123 4567<br>
+        info@dunkelblatt.de
+      </p>
+      <div style="border:1px solid var(--border);border-radius:4px;overflow:hidden;height:220px;margin-top:4px">
+        <iframe
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2618.8!2d8.7073!3d48.9014!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x4797026e7db4fb73%3A0x0!2sTiefenbronner+Stra%C3%9Fe+65%2C+75175+Pforzheim!5e0!3m2!1sde!2sde!4v1700000000000!5m2!1sde!2sde"
+          width="100%" height="220" style="border:0;display:block;filter:grayscale(30%) contrast(1.05)"
+          allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+          title="Standort Dunkelblatt Cigars &amp; Spirits, Tiefenbronner Straße 65, Pforzheim"
+          aria-label="Google Maps Karte: Tiefenbronner Straße 65, 75175 Pforzheim"></iframe>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" data-close-modal="contact-modal" data-i18n="modal.close.btn">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Legal Modal -->
+<div class="modal-backdrop" id="legal-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="legal-modal-title">IMPRESSUM</h2>
+      <button type="button" class="modal-close" data-close-modal="legal-modal" aria-label="Dialog schließen">✕</button>
+    </div>
+    <div class="modal-body" id="legal-modal-body" style="font-family:var(--font-ui);font-size:17px;color:var(--text-dim);line-height:1.8">
+      <h2>Angaben gemäß § 5 DDG</h2>
+      <p>Dunkelblatt Cigars &amp; Spirits GmbH</p>
+      <p>&nbsp;</p>
+      <p><strong>Vertreten durch die Geschäftsführung:</strong><br>
+      Moritz Rogner<br>
+      Duhan Sentürk<br>
+      Oliver Strauch</p>
+
+      <p>&nbsp;</p>
+
+      <address>
+        Tiefenbronner Straße 65<br>
+        75175 Pforzheim<br>
+        Deutschland
+      </address>
+
+      <hr>
+
+      <h2>Kontakt</h2>
+      <p>Telefon: +49 (0) 7231 1913 666<br>
+      E-Mail: <a href="mailto:info@dunkelblatt.de">info@dunkelblatt.de</a><br>
+      Web: <a href="http://www.dunkelblatt.de" target="_blank" rel="noopener">www.dunkelblatt.de</a></p>
+
+      <hr>
+
+      <h2>Handelsregister</h2>
+      <p>Registergericht: Amtsgericht Pforzheim<br>
+      Handelsregisternummer: HRB 748392</p>
+
+      <hr>
+
+      <h2>Umsatzsteuer-ID</h2>
+      <p>Umsatzsteuer-Identifikationsnummer gemäß § 27 a Umsatzsteuergesetz:<br>
+      <strong>DE347981562</strong></p>
+
+      <hr>
+
+      <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+      <p>Moritz Rogner<br>
+      Duhan Sentürk<br>
+      Oliver Strauch</p>
+      <p>&nbsp;</p>
+
+      <address>
+        Tiefenbronner Straße 65<br>
+        75175 Pforzheim<br>
+        Deutschland
+      </address>
+
+      <hr>
+
+      <h2>Haftung für Inhalte</h2>
+      <p>Als Diensteanbieter sind wir für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Trotz sorgfältiger Erstellung und Prüfung übernehmen wir keine Gewähr für die Vollständigkeit, Aktualität oder Richtigkeit der bereitgestellten Inhalte.</p>
+
+      <hr>
+
+      <h2>Haftung für Links</h2>
+      <p>Unser Angebot enthält Links zu externen Websites Dritter, auf deren Inhalte wir keinen Einfluss haben. Deshalb übernehmen wir für diese fremden Inhalte keine Gewähr. Für die Inhalte der verlinkten Seiten ist stets der jeweilige Anbieter oder Betreiber verantwortlich.</p>
+
+      <hr>
+
+      <h2>Urheberrecht</h2>
+      <p>Die durch Dunkelblatt erstellten Inhalte, Designs, Bilder, Videos, Markenauftritte und Werke auf dieser Website unterliegen dem deutschen Urheberrecht. Jede Vervielfältigung, Bearbeitung, Verbreitung oder sonstige Verwertung außerhalb der Grenzen des Urheberrechts bedarf der vorherigen schriftlichen Zustimmung der jeweiligen Rechteinhaber.</p>
+
+      <hr>
+
+      <h2>Markenhinweis</h2>
+      <p>„Dunkelblatt“ sowie zugehörige Logos, Designs und visuelle Markenbestandteile sind geschützte Bestandteile der Markenidentität des Projekts und dürfen ohne ausdrückliche Genehmigung nicht verwendet werden.</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" data-close-modal="legal-modal" data-i18n="modal.close.btn">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Floating audio control widget (all pages) -->
+<div id="audio-float-ctrl" class="af-wrap">
+  <div class="af-panel">
+    <div class="af-panel-title">LOUNGE<br>AUDIO</div>
+    <button type="button" class="af-btn" onclick="ytTogglePlay()" aria-label="Wiedergabe umschalten">
+      <svg class="af-icon" aria-hidden="true" id="af-icon-play" viewBox="0 0 24 24" fill="none"><polygon points="5,3 19,12 5,21" fill="currentColor"/></svg>
+      <svg class="af-icon" aria-hidden="true" id="af-icon-pause" style="display:none" viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/></svg>
+      <span class="af-label">PLAY / PAUSE</span>
+    </button>
+    <button type="button" class="af-btn" onclick="ytToggleMute()" aria-label="Ton an/aus">
+      <svg class="af-icon" aria-hidden="true" id="af-icon-sound" viewBox="0 0 24 24" fill="none"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19" fill="currentColor"/><path d="M15.54 8.46a5 5 0 010 7.07" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.07 4.93a10 10 0 010 14.14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="af-icon" aria-hidden="true" id="af-icon-muted" style="display:none" viewBox="0 0 24 24" fill="none"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19" fill="currentColor"/><line x1="23" y1="9" x2="17" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="17" y1="9" x2="23" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="af-label">MUTE</span>
+    </button>
+    <div class="af-vol-row">
+      <button type="button" class="af-btn" onclick="ytVolumeDown()" aria-label="Lautstärke verringern">
+        <svg class="af-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <span class="af-label">VOL −</span>
+      </button>
+      <button type="button" class="af-btn" onclick="ytVolumeUp()" aria-label="Lautstärke erhöhen">
+        <svg class="af-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <span class="af-label">VOL +</span>
+      </button>
+    </div>
+  </div>
+  <button type="button" class="af-tab" onclick="toggleAudioFloat()" aria-label="Audio-Steuerung">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="6" cy="18" r="3" fill="currentColor"/>
+      <circle cx="18" cy="16" r="3" fill="currentColor"/>
+    </svg>
+    <!-- Nur im Text-Modus sichtbare Beschriftung: ersetzt das dort
+         ausgeblendete Icon, damit der Button seine Bezeichnung behält -->
+    <span class="af-tab-txt" aria-hidden="true">AUDIO</span>
+  </button>
+</div>
+
+<!-- ══ WIDERRUF REQUEST MODAL ════════════════════════════ -->
+<div class="modal-backdrop" id="widerruf-request-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="widerruf-req-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="widerruf-req-title" data-i18n="widerruf.title">VERTRAG WIDERRUFEN</h2>
+      <button type="button" class="modal-close" data-close-modal="widerruf-request-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="widerruf-req-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="widerruf-name" data-i18n="form.name.short">NAME <span aria-hidden="true">*</span></label>
+            <input type="text" class="form-input" id="widerruf-name" autocomplete="name" aria-required="true">
+            <span class="form-error" id="widerruf-name-error" role="alert"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="widerruf-email" data-i18n="form.email.label">E-MAIL <span aria-hidden="true">*</span></label>
+            <input type="email" class="form-input" id="widerruf-email" autocomplete="email" aria-required="true">
+            <span class="form-error" id="widerruf-email-error" role="alert"></span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="widerruf-order" data-i18n="widerruf.ordernr">BESTELL- / VERTRAGSNUMMER</label>
+          <input type="text" class="form-input" id="widerruf-order" placeholder="z. B. DB-2026-0001">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="widerruf-contract" data-i18n="widerruf.contract.label">BETROFFENER VERTRAG <span aria-hidden="true">*</span></label>
+          <select class="form-select" id="widerruf-contract" aria-required="true">
+            <option value="" data-i18n="form.please.choose">— Bitte wählen —</option>
+            <option value="shop" data-i18n="widerruf.c.shop">Shop-Bestellung (Zigarren / Spirituosen / Zubehör)</option>
+            <option value="membership" data-i18n="widerruf.c.mem">Dunkelblatt Mitgliedschaft</option>
+            <option value="booking" data-i18n="widerruf.c.booking">Lounge-Reservierung / Raummiete</option>
+            <option value="event" data-i18n="widerruf.c.event">Veranstaltungsbuchung</option>
+            <option value="other" data-i18n="widerruf.c.other">Sonstiges</option>
+          </select>
+          <span class="form-error" id="widerruf-contract-error" role="alert"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="widerruf-note" data-i18n="event.req.notes.label">ANMERKUNGEN <span style="font-weight:normal;letter-spacing:0" data-i18n="form.optional">(optional)</span></label>
+          <textarea class="form-textarea" id="widerruf-note" placeholder="Weitere Hinweise zu Ihrem Widerruf..." data-i18n-placeholder="widerruf.notes.ph"></textarea>
+        </div>
+
+      </div>
+      <div id="widerruf-req-confirm" class="modal-confirm" style="display:none" role="status">
+        <div class="confirm-icon" aria-hidden="true">◆</div>
+        <p class="confirm-title gold-text" data-i18n="widerruf.confirm.title">Widerruf erfasst</p>
+        <p class="confirm-text" data-i18n-html="widerruf.confirm.text">Ihr Widerruf wurde erfasst.<br>Wir bestätigen Ihnen den Eingang in Kürze per E-Mail.</p>
+      </div>
+      <div aria-live="polite" class="sr-only" id="widerruf-req-live"></div>
+    </div>
+    <div class="modal-footer" id="widerruf-req-footer">
+      <button type="button" class="btn btn-outline" data-close-modal="widerruf-request-modal" data-i18n="modal.cancel">Abbrechen</button>
+      <button type="button" class="btn btn-primary" id="widerruf-req-submit" data-i18n="widerruf.submit">Widerruf bestätigen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ KÜNDIGUNG MODAL ══════════════════════════════════ -->
+<div class="modal-backdrop" id="kuendigung-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="kuendigung-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="kuendigung-title" data-i18n="kuend.title">MITGLIEDSCHAFT KÜNDIGEN</h2>
+      <button type="button" class="modal-close" data-close-modal="kuendigung-modal" aria-label="Dialog schließen" data-i18n-aria-label="modal.close.aria">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="kuendigung-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="kuendigung-name" data-i18n="form.name.short">NAME <span aria-hidden="true">*</span></label>
+            <input type="text" class="form-input" id="kuendigung-name" autocomplete="name" aria-required="true">
+            <span class="form-error" id="kuendigung-name-error" role="alert"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="kuendigung-email" data-i18n="form.email.label">E-MAIL <span aria-hidden="true">*</span></label>
+            <input type="email" class="form-input" id="kuendigung-email" autocomplete="email" aria-required="true">
+            <span class="form-error" id="kuendigung-email-error" role="alert"></span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="kuendigung-number" data-i18n="kuend.membernr">MITGLIEDSNUMMER <span style="font-weight:normal;letter-spacing:0" data-i18n="form.optional">(optional)</span></label>
+          <input type="text" class="form-input" id="kuendigung-number" placeholder="z. B. DB-M-0001">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="kuendigung-reason" data-i18n="kuend.reason.label">KÜNDIGUNGSGRUND <span style="font-weight:normal;letter-spacing:0" data-i18n="form.optional">(optional)</span></label>
+          <textarea class="form-textarea" id="kuendigung-reason" placeholder="Teilen Sie uns optional mit, warum Sie kündigen möchten..." data-i18n-placeholder="kuend.reason.ph"></textarea>
+        </div>
+      </div>
+      <div id="kuendigung-confirm" class="modal-confirm" style="display:none" role="status">
+        <div class="confirm-icon" aria-hidden="true">◆</div>
+        <p class="confirm-title gold-text" data-i18n="kuend.confirm.title">Kündigung erfasst</p>
+        <p class="confirm-text" data-i18n-html="kuend.confirm.text">Die Kündigung wurde erfasst.<br>Wir bestätigen Ihnen den Eingang in Kürze per E-Mail.</p>
+      </div>
+      <div aria-live="polite" class="sr-only" id="kuendigung-live"></div>
+    </div>
+    <div class="modal-footer" id="kuendigung-footer">
+      <button type="button" class="btn btn-outline" data-close-modal="kuendigung-modal" data-i18n="modal.cancel">Abbrechen</button>
+      <button type="button" class="btn btn-primary" id="kuendigung-submit" data-i18n="kuend.submit">Kündigung bestätigen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ACCESSIBILITY TESTMODUS ════════════════════════════════
+     Schwebender Zahnrad-Button (links unten, analog zum Audio-Float).
+     Öffnet ein Panel mit einem Schalter, der alle Bilder, Videos,
+     Canvas-Animationen und dekorativen Grafiken ausblendet.
+     An ihrer Stelle erscheinen farbige Badges mit dem jeweiligen
+     Alt-Text, damit WCAG 1.1.1 (Textalternativen) visuell geprüft
+     werden kann. Nur zu Testzwecken – kein Produktiv-Feature.
+     ════════════════════════════════════════════════════════ -->
+<div id="a11y-float-ctrl" class="a11y-wrap">
+  <!-- Ausklappbares Panel mit Testschalter -->
+  <div class="a11y-panel">
+    <div class="a11y-panel-title" data-i18n-html="a11y.panel.title">TEST<br>MODUS</div>
+
+    <!-- Hauptschalter: aktiviert / deaktiviert den Bildmodus -->
+    <button type="button" class="a11y-btn" id="a11y-toggle-btn"
+            onclick="toggleA11yMode()" aria-pressed="false"
+            aria-label="Bilder und Grafiken deaktivieren">
+      <!-- Auge-Icon (Feather Icons: eye) – Symbol für „Sichtbarkeit" -->
+      <svg class="a11y-icon" id="a11y-icon-on" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+      <!-- Durchgestrichenes Auge (Feather Icons: eye-off) – Bilder deaktiviert -->
+      <svg class="a11y-icon" id="a11y-icon-off" style="display:none" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+        <line x1="1" y1="1" x2="23" y2="23"/>
+      </svg>
+      <span class="a11y-label" id="a11y-btn-label" data-i18n="a11y.btn.on">BILDER AN</span>
+    </button>
+
+    <p class="a11y-hint" data-i18n="a11y.btn.hint">Alt-Texte &amp; Badges sichtbar machen</p>
+  </div>
+
+  <!-- Zahnrad-Tab: öffnet/schließt das Panel -->
+  <button type="button" class="a11y-tab" onclick="toggleA11yPanel()"
+          aria-label="Barrierefreiheit-Testmodus öffnen" aria-expanded="false"
+          data-i18n-aria-label="a11y.tab.aria"
+          aria-controls="a11y-float-ctrl">
+    <!-- Zahnrad-Icon (Feather Icons: settings) -->
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+         stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+    <!-- Nur im Text-Modus sichtbare Beschriftung: ersetzt das dort
+         ausgeblendete Icon, damit der Button seine Bezeichnung behält -->
+    <span class="a11y-tab-txt" data-i18n="a11y.tab.txt" aria-hidden="true">TEST&nbsp;MODUS</span>
+  </button>
+</div>
+
+<script src="js/smoke.js"></script>
+<script src="js/language.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
+
